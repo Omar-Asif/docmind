@@ -22,6 +22,7 @@ def test_health(client: TestClient) -> None:
     assert resp.json()["status"] == "ok"
     assert resp.json()["reranker"] == "none"
     assert resp.json()["generator"] == "extractive"
+    assert resp.headers["content-type"] == "application/json; charset=utf-8"
 
 
 def test_query_rerank_flag(tmp_path: Path) -> None:

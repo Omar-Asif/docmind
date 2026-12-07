@@ -73,8 +73,9 @@ def test_marker_after_period_counts() -> None:
     assert report.grounded and report.claims[0].citations == [2]
 
 
-def test_refusals_and_fillers_are_not_claims() -> None:
+def test_refusals_fillers_and_headings_are_not_claims() -> None:
     for answer in [
+        "## The Sundarbans mangrove forest",
         "Sure!",
         "I don't know the exact cost of the bridge.",
         "উত্তরটি নথিতে উল্লেখ নেই।",
