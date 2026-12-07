@@ -1,0 +1,87 @@
+import json
+
+import httpx
+import pytest
+from pydantic import SecretStr
+
+from docmind.chunking import Chunk
+from docmind.config import Settings
+from docmind.llm import (
+    AnswerGenerator,
+    LLMError,
+    OpenAICompatibleClient,
+    build_llm,
+    build_messages,
+    cited_markers,
+)
+from docmind.retrieval import ScoredChunk
+from tests.conftest import FakeLLM
+
+
+def _ctx(text: str = "Padma Bridge opened in 2022.") -> list[ScoredChunk]:
+    chunk = Chunk(
+        chunk_id="d-0", doc_id="d", text=text, source="a.md", page=1, chunk_index=0, lang="en"
+    )
+    return [ScoredChunk(chunk=chunk, score=0.9)]
+
+
+def test_build_messages_numbers_passages() -> None:
+    msgs = build_messages("When?", _ctx())
+    assert msgs[0]["role"] == "system"
+    assert "[1] (source: a.md, page 1)" in msgs[1]["content"]
+    assert msgs[1]["content"].endswith("Question: When?")
+
+
+def test_cited_markers() -> None:
+    assert cited_markers("A [1] and B [2][3], not [x].") == {1, 2, 3}
+
+
+def test_generator_fallbacks() -> None:
+    gen = AnswerGenerator(None)
+    assert gen.mode == "extractive"
+    assert gen.generate("q", _ctx()).endswith("[1]")
+    assert "নথিতে" in gen.generate("পদ্মা সেতু কবে চালু হয়?", [])
+
+
+def test_generator_uses_llm() -> None:
+    llm = FakeLLM()
+    assert AnswerGenerator(llm).generate("q", _ctx()) == llm.reply
+    assert len(llm.calls) == 1
+
+
+def _client(handler: httpx.MockTransport) -> OpenAICompatibleClient:
+    return OpenAICompatibleClient("https://example.test/v1", "key", "m", transport=handler)
+
+
+def test_openai_compatible_client_request_and_parse() -> None:
+    seen: dict[str, object] = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen["url"] = str(req.url)
+        seen["auth"] = req.headers["authorization"]
+        seen["body"] = json.loads(req.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": " hi [1] "}}]})
+
+    out = _client(httpx.MockTransport(handler)).generate([{"role": "user", "content": "x"}])
+    assert out == "hi [1]"
+    assert seen["url"] == "https://example.test/v1/chat/completions"
+    assert seen["auth"] == "Bearer key"
+    assert seen["body"]["model"] == "m"  # type: ignore[index]
+
+
+@pytest.mark.parametrize(
+    "response",
+    [httpx.Response(500, text="boom"), httpx.Response(200, json={"unexpected": True})],
+)
+def test_openai_compatible_client_errors(response: httpx.Response) -> None:
+    client = _client(httpx.MockTransport(lambda _: response))
+    with pytest.raises(LLMError):
+        client.generate([{"role": "user", "content": "x"}])
+
+
+def test_build_llm_from_settings() -> None:
+    assert build_llm(Settings(_env_file=None)) is None  # type: ignore[call-arg]
+    llm = build_llm(
+        Settings(_env_file=None, llm_provider="groq", llm_api_key=SecretStr("k"))  # type: ignore[call-arg]
+    )
+    assert llm is not None and llm.model == "llama-3.1-8b-instant"
