@@ -25,6 +25,9 @@ class QueryRequest(BaseModel):
     rerank: bool | None = Field(
         default=None, description="Cross-encoder reranking; null = on if a reranker is configured."
     )
+    rewrite: bool | None = Field(
+        default=None, description="LLM query rewriting (en+bn); null = DOCMIND_QUERY_REWRITE."
+    )
 
 
 def _service(request: Request) -> DocMindService:
@@ -67,7 +70,9 @@ def create_app(service: DocMindService | None = None) -> FastAPI:
     @app.post("/query")
     def query(request: Request, body: QueryRequest) -> QueryResult:
         try:
-            return _service(request).query(body.question, body.top_k, body.mode, body.rerank)
+            return _service(request).query(
+                body.question, body.top_k, body.mode, body.rerank, body.rewrite
+            )
         except LLMError as e:
             raise HTTPException(502, str(e)) from e
 

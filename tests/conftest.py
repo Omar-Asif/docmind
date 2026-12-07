@@ -5,7 +5,7 @@ import pytest
 
 from docmind.config import Settings
 from docmind.embeddings import HashingEmbedder
-from docmind.llm import LLMClient, Message
+from docmind.llm import REWRITE_SYSTEM_PROMPT, LLMClient, Message
 from docmind.retrieval import InMemoryVectorStore, Reranker
 from docmind.service import DocMindService
 
@@ -13,14 +13,25 @@ SAMPLE_DIR = Path(__file__).resolve().parents[1] / "data" / "sample"
 
 
 class FakeLLM:
+    """Answers with `reply`; query-rewrite calls get `rewrite_reply` (or raise it)."""
+
     model = "fake-llm"
 
-    def __init__(self, reply: str = "The bridge opened in 2022 [1].") -> None:
+    def __init__(
+        self,
+        reply: str = "The bridge opened in 2022 [1].",
+        rewrite_reply: str | Exception = "{}",
+    ) -> None:
         self.reply = reply
+        self.rewrite_reply = rewrite_reply
         self.calls: list[list[Message]] = []
 
     def generate(self, messages: list[Message]) -> str:
         self.calls.append(messages)
+        if messages[0]["content"] == REWRITE_SYSTEM_PROMPT:
+            if isinstance(self.rewrite_reply, Exception):
+                raise self.rewrite_reply
+            return self.rewrite_reply
         return self.reply
 
 
