@@ -15,12 +15,15 @@ from docmind.embeddings import E5Embedder, Embedder, HashingEmbedder
 from docmind.ingest import Document, load_bytes, load_path
 from docmind.llm import AnswerGenerator, LLMClient, build_llm, cited_markers
 from docmind.retrieval import (
+    CrossEncoderReranker,
     HybridRetriever,
     InMemoryVectorStore,
     QdrantVectorStore,
+    Reranker,
     RetrievalMode,
     VectorStore,
 )
+from docmind.retrieval import rerank as _rerank
 
 log = logging.getLogger(__name__)
 CHUNKS_FILE = "chunks.jsonl"
@@ -47,8 +50,26 @@ class QueryResult(BaseModel):
     answer: str
     citations: list[Citation]
     mode: RetrievalMode
+    reranked: bool
     generator: str
     latency_ms: float
+    timings_ms: dict[str, float]
+
+
+class _Timer:
+    """Collects per-stage wall-clock timings in milliseconds."""
+
+    def __init__(self) -> None:
+        self.timings: dict[str, float] = {}
+        self._start = self._last = time.perf_counter()
+
+    def lap(self, stage: str) -> None:
+        now = time.perf_counter()
+        self.timings[stage] = round((now - self._last) * 1000, 1)
+        self._last = now
+
+    def total(self) -> float:
+        return round((time.perf_counter() - self._start) * 1000, 1)
 
 
 class DocMindService:
@@ -59,11 +80,13 @@ class DocMindService:
         llm: LLMClient | None,
         settings: Settings,
         persist_dir: Path | None = None,
+        reranker: Reranker | None = None,
     ):
         self.settings = settings
         self._store = store
         self._persist_dir = persist_dir
         self.retriever = HybridRetriever(embedder, store, rrf_k=settings.rrf_k)
+        self.reranker = reranker
         self.generator = AnswerGenerator(llm)
         self._lock = threading.Lock()
         self._load_chunks()
@@ -81,7 +104,12 @@ class DocMindService:
             store = QdrantVectorStore(client, settings.qdrant_collection, embedder.dim)
         else:
             store = InMemoryVectorStore.load(settings.index_dir, embedder.dim)
-        return cls(embedder, store, build_llm(settings), settings, settings.index_dir)
+        reranker = (
+            CrossEncoderReranker(settings.rerank_model)
+            if settings.reranker == "cross_encoder"
+            else None
+        )
+        return cls(embedder, store, build_llm(settings), settings, settings.index_dir, reranker)
 
     # ---- persistence -------------------------------------------------------------------
 
@@ -125,11 +153,26 @@ class DocMindService:
     # ---- query -------------------------------------------------------------------------
 
     def query(
-        self, question: str, top_k: int | None = None, mode: RetrievalMode = "hybrid"
+        self,
+        question: str,
+        top_k: int | None = None,
+        mode: RetrievalMode = "hybrid",
+        rerank: bool | None = None,
     ) -> QueryResult:
-        start = time.perf_counter()
-        contexts = self.retriever.retrieve(question, top_k or self.settings.top_k, mode)
+        """`rerank=None` means: rerank if a reranker is configured."""
+        timer = _Timer()
+        k = top_k or self.settings.top_k
+        use_rerank = self.reranker is not None and rerank is not False
+
+        pool = max(k, self.settings.rerank_candidates) if use_rerank else k
+        contexts = self.retriever.retrieve(question, pool, mode)
+        timer.lap("retrieve")
+        if use_rerank and self.reranker is not None:
+            contexts = _rerank(self.reranker, question, contexts, k)
+            timer.lap("rerank")
+
         answer = self.generator.generate(question, contexts)
+        timer.lap("generate")
         cited = cited_markers(answer)
         citations = [
             Citation(
@@ -147,6 +190,8 @@ class DocMindService:
             answer=answer,
             citations=citations,
             mode=mode,
+            reranked=use_rerank,
             generator=self.generator.mode,
-            latency_ms=round((time.perf_counter() - start) * 1000, 1),
+            latency_ms=timer.total(),
+            timings_ms=timer.timings,
         )

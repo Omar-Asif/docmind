@@ -16,10 +16,10 @@ COPY src ./src
 COPY data/sample ./data/sample
 RUN uv sync --frozen --no-dev
 
-# Optionally bake the embedding model into the image: --build-arg PRELOAD_MODEL=1
+# Optionally bake the embedding + reranker models into the image: --build-arg PRELOAD_MODEL=1
 ARG PRELOAD_MODEL=0
 RUN if [ "$PRELOAD_MODEL" = "1" ]; then \
-      uv run --no-dev python -c "from sentence_transformers import SentenceTransformer as S; S('intfloat/multilingual-e5-small')"; \
+      uv run --no-dev python -c "from sentence_transformers import SentenceTransformer as S, CrossEncoder as C; S('intfloat/multilingual-e5-small'); C('cross-encoder/mmarco-mMiniLMv2-L12-H384-v1')"; \
     fi
 
 EXPOSE 8000

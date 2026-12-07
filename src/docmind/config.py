@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     top_k: int = 5
     rrf_k: int = 60
 
+    reranker: Literal["none", "cross_encoder"] = "cross_encoder"
+    rerank_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+    rerank_candidates: int = 20  # hybrid pool size handed to the reranker
+
     llm_provider: LLMProvider = "none"
     llm_api_key: SecretStr | None = None
     llm_model: str | None = None

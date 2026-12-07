@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 from docmind.api.app import create_app
 from docmind.llm import LLMError, Message
 from docmind.service import DocMindService
-from tests.conftest import SAMPLE_DIR
+from tests.conftest import SAMPLE_DIR, FakeReranker, make_service
 
 
 @pytest.fixture
@@ -19,6 +20,18 @@ def test_health(client: TestClient) -> None:
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json()["status"] == "ok"
+    assert resp.json()["reranker"] == "none"
+    assert resp.json()["generator"] == "extractive"
+
+
+def test_query_rerank_flag(tmp_path: Path) -> None:
+    svc = make_service(tmp_path, reranker=FakeReranker(("tiger",)))
+    svc.ingest_path(SAMPLE_DIR / "en_sundarbans.md")
+    with TestClient(create_app(svc)) as c:
+        on = c.post("/query", json={"question": "Sundarbans"}).json()
+        off = c.post("/query", json={"question": "Sundarbans", "rerank": False}).json()
+    assert on["reranked"] and "rerank" in on["timings_ms"]
+    assert not off["reranked"]
 
 
 def test_ingest_then_query(client: TestClient) -> None:
