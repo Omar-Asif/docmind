@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_model: str | None = None
     llm_timeout_s: float = 30.0
+    # Default for queries that don't set `rewrite`; needs an LLM. Off until Phase 3 measures it.
+    query_rewrite: bool = False
 
 
 @lru_cache

@@ -61,14 +61,29 @@ class HybridRetriever:
     def _dense(self, query: str, k: int) -> list[tuple[str, float]]:
         return self._store.search(self._embedder.embed_query(query), k)
 
-    def retrieve(self, query: str, k: int = 5, mode: RetrievalMode = "hybrid") -> list[ScoredChunk]:
-        if mode == "dense":
+    def _ranked_ids(self, query: str, n: int, mode: RetrievalMode) -> list[list[str]]:
+        lists: list[list[str]] = []
+        if mode != "bm25":
+            lists.append([i for i, _ in self._dense(query, n)])
+        if mode != "dense":
+            lists.append([i for i, _ in self._bm25.search(query, n)])
+        return lists
+
+    def retrieve(
+        self,
+        query: str,
+        k: int = 5,
+        mode: RetrievalMode = "hybrid",
+        expansions: Sequence[str] = (),
+    ) -> list[ScoredChunk]:
+        """`expansions` (e.g. LLM rewrites) are extra queries fused with `query` via RRF."""
+        queries = [query, *expansions]
+        if len(queries) == 1 and mode == "dense":
             ranked = self._dense(query, k)
-        elif mode == "bm25":
+        elif len(queries) == 1 and mode == "bm25":
             ranked = self._bm25.search(query, k)
         else:
             n = k * self._candidate_multiplier
-            dense_ids = [i for i, _ in self._dense(query, n)]
-            sparse_ids = [i for i, _ in self._bm25.search(query, n)]
-            ranked = reciprocal_rank_fusion([dense_ids, sparse_ids], self._rrf_k)[:k]
+            lists = [ids for q in queries for ids in self._ranked_ids(q, n, mode)]
+            ranked = reciprocal_rank_fusion(lists, self._rrf_k)[:k]
         return [ScoredChunk(chunk=self._chunks[i], score=s) for i, s in ranked if i in self._chunks]

@@ -13,7 +13,7 @@ from docmind.chunking import Chunk, chunk_document
 from docmind.config import Settings
 from docmind.embeddings import E5Embedder, Embedder, HashingEmbedder
 from docmind.ingest import Document, load_bytes, load_path
-from docmind.llm import AnswerGenerator, LLMClient, build_llm, cited_markers
+from docmind.llm import AnswerGenerator, LLMClient, QueryRewriter, build_llm, cited_markers
 from docmind.retrieval import (
     CrossEncoderReranker,
     HybridRetriever,
@@ -51,6 +51,7 @@ class QueryResult(BaseModel):
     citations: list[Citation]
     mode: RetrievalMode
     reranked: bool
+    search_queries: list[str]  # the question first, then any LLM rewrites
     generator: str
     latency_ms: float
     timings_ms: dict[str, float]
@@ -87,6 +88,7 @@ class DocMindService:
         self._persist_dir = persist_dir
         self.retriever = HybridRetriever(embedder, store, rrf_k=settings.rrf_k)
         self.reranker = reranker
+        self.rewriter = QueryRewriter(llm) if llm is not None else None
         self.generator = AnswerGenerator(llm)
         self._lock = threading.Lock()
         self._load_chunks()
@@ -158,14 +160,22 @@ class DocMindService:
         top_k: int | None = None,
         mode: RetrievalMode = "hybrid",
         rerank: bool | None = None,
+        rewrite: bool | None = None,
     ) -> QueryResult:
-        """`rerank=None` means: rerank if a reranker is configured."""
+        """`None` flags fall back to defaults: rerank if a reranker is configured, rewrite per
+        `settings.query_rewrite` (both are no-ops when the component is missing)."""
         timer = _Timer()
         k = top_k or self.settings.top_k
         use_rerank = self.reranker is not None and rerank is not False
+        want_rewrite = self.settings.query_rewrite if rewrite is None else rewrite
+
+        expansions: list[str] = []
+        if want_rewrite and self.rewriter is not None:
+            expansions = self.rewriter.rewrite(question)
+            timer.lap("rewrite")
 
         pool = max(k, self.settings.rerank_candidates) if use_rerank else k
-        contexts = self.retriever.retrieve(question, pool, mode)
+        contexts = self.retriever.retrieve(question, pool, mode, expansions)
         timer.lap("retrieve")
         if use_rerank and self.reranker is not None:
             contexts = _rerank(self.reranker, question, contexts, k)
@@ -191,6 +201,7 @@ class DocMindService:
             citations=citations,
             mode=mode,
             reranked=use_rerank,
+            search_queries=[question, *expansions],
             generator=self.generator.mode,
             latency_ms=timer.total(),
             timings_ms=timer.timings,
