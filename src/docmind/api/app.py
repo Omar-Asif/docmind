@@ -1,16 +1,69 @@
-"""FastAPI application."""
+"""FastAPI application: /health, /ingest, /query."""
 
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from pydantic import BaseModel, Field
 
 from docmind import __version__
+from docmind.config import get_settings
+from docmind.ingest import SUPPORTED_EXTENSIONS
+from docmind.llm import LLMError
+from docmind.retrieval import RetrievalMode
+from docmind.service import DocMindService, IngestResult, QueryResult
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(title="DocMind", version=__version__)
+class QueryRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    top_k: int | None = Field(default=None, ge=1, le=20)
+    mode: RetrievalMode = "hybrid"
+
+
+def _service(request: Request) -> DocMindService:
+    service: DocMindService = request.app.state.service
+    return service
+
+
+def create_app(service: DocMindService | None = None) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.service = service or DocMindService.from_settings(get_settings())
+        yield
+
+    app = FastAPI(title="DocMind", version=__version__, lifespan=lifespan)
 
     @app.get("/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok", "version": __version__}
+    def health(request: Request) -> dict[str, str | int]:
+        return {
+            "status": "ok",
+            "version": __version__,
+            "chunks": len(_service(request).retriever.chunks),
+        }
+
+    @app.post("/ingest")
+    def ingest(request: Request, files: Annotated[list[UploadFile], File()]) -> list[IngestResult]:
+        results = []
+        for f in files:
+            name = f.filename or ""
+            if Path(name).suffix.lower() not in SUPPORTED_EXTENSIONS:
+                raise HTTPException(415, f"Unsupported file type: {name!r}")
+            data = f.file.read(MAX_UPLOAD_BYTES + 1)
+            if len(data) > MAX_UPLOAD_BYTES:
+                raise HTTPException(413, f"File too large: {name!r}")
+            results.append(_service(request).ingest_bytes(data, name))
+        return results
+
+    @app.post("/query")
+    def query(request: Request, body: QueryRequest) -> QueryResult:
+        try:
+            return _service(request).query(body.question, body.top_k, body.mode)
+        except LLMError as e:
+            raise HTTPException(502, str(e)) from e
 
     return app
 
