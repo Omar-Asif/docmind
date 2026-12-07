@@ -43,6 +43,12 @@ def test_bm25_ranks_lexical_match_first() -> None:
     assert idx.search("zzz", k=2) == []
 
 
+def test_bm25_ignores_stopword_only_matches() -> None:
+    idx = BM25Index()
+    idx.build(list(TEXTS), list(TEXTS.values()))
+    assert idx.search("what is the", k=3) == []
+
+
 def test_bm25_empty() -> None:
     idx = BM25Index()
     idx.build([], [])

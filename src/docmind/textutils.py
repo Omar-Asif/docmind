@@ -11,10 +11,22 @@ _LETTER_RE = re.compile(r"[^\W\d_]", re.UNICODE)
 
 Lang = Literal["bn", "en"]
 
+# Function words only. Without this, BM25 "matches" questions on words like "the"/"when"
+# and that noise can outvote the dense retriever inside RRF.
+STOPWORDS = frozenset(
+    """a an the and or but of to in on at by for with from as is are was were be been being
+    do does did what when where which who whom whose why how this that these those it its
+    i you he she we they me my your our their there here not no can could will would should
+    has have had about into than then so if""".split()
+    + """এবং ও বা কি কী কে কবে কোথায় কেন কিভাবে কীভাবে কোন কোনো এই ঐ সেই যে যা এ এর তার তাঁর
+    তিনি তারা হয় হয়ে হয়েছে ছিল ছিলেন করে করেন জন্য থেকে সাথে সঙ্গে একটি না নয় আছে""".split()
+)
 
-def tokenize(text: str) -> list[str]:
+
+def tokenize(text: str, drop_stopwords: bool = False) -> list[str]:
     """Lowercased word tokens; keeps Bangla words intact."""
-    return _TOKEN_RE.findall(text.lower())
+    tokens: list[str] = _TOKEN_RE.findall(text.lower())
+    return [t for t in tokens if t not in STOPWORDS] if drop_stopwords else tokens
 
 
 def detect_lang(text: str, threshold: float = 0.3) -> Lang:

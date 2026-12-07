@@ -46,7 +46,10 @@ src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003"]  # Bangla text contains "ambiguous" unicode by design
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # Bangla text contains "ambiguous" unicode by design
+    "SIM905",  # word lists as "a b c".split() are more readable
+]
 
 [tool.mypy]
 python_version = "3.11"
