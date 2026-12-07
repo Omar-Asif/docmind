@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from docmind import __version__
@@ -16,6 +17,13 @@ from docmind.retrieval import RetrievalMode
 from docmind.service import DocMindService, IngestResult, QueryResult
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+class UTF8JSONResponse(JSONResponse):
+    """Explicit charset: some clients (e.g. Windows PowerShell 5.1) otherwise decode JSON as
+    Latin-1 and garble Bangla text."""
+
+    media_type = "application/json; charset=utf-8"
 
 
 class QueryRequest(BaseModel):
@@ -41,7 +49,12 @@ def create_app(service: DocMindService | None = None) -> FastAPI:
         app.state.service = service or DocMindService.from_settings(get_settings())
         yield
 
-    app = FastAPI(title="DocMind", version=__version__, lifespan=lifespan)
+    app = FastAPI(
+        title="DocMind",
+        version=__version__,
+        lifespan=lifespan,
+        default_response_class=UTF8JSONResponse,
+    )
 
     @app.get("/health")
     def health(request: Request) -> dict[str, str | int]:

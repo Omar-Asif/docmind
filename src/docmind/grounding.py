@@ -57,7 +57,11 @@ class GroundingChecker:
         self._min_tokens = min_tokens
 
     def _is_claim(self, text: str) -> bool:
-        return len(tokenize(text)) >= self._min_tokens and not _REFUSAL_RE.search(text)
+        return (
+            len(tokenize(text)) >= self._min_tokens
+            and not text.lstrip().startswith("#")  # markdown heading
+            and not _REFUSAL_RE.search(text)
+        )
 
     def _support(self, text: str, passages: list[str]) -> float | None:
         if self._scorer is None:
