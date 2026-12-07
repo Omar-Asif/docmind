@@ -3,7 +3,7 @@
 ## Current status
 - **Phase:** 0 and 1 complete and green (ruff, mypy strict, 51 tests incl. slow E5 tests).
 - **Next step:** Phase 2, task 1: add a cross-encoder reranker that re-scores the top-N hybrid candidates. Put it behind a `reranker` setting plus a per-query option, and test it with a fake reranker. Then do query rewriting, then the grounding check.
-- **Remote:** local git repo on `main`; GitHub remote not yet added (see log).
+- **Remote:** https://github.com/Omar-Asif/docmind (`origin`, branch `main`).
 
 ## Log
 
