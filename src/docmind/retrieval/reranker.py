@@ -22,11 +22,16 @@ class CrossEncoderReranker:
     def __init__(
         self, model_name: str = DEFAULT_RERANK_MODEL, max_length: int = 512, batch_size: int = 16
     ):
+        import torch
         from sentence_transformers import CrossEncoder  # heavy import, keep lazy
 
         self.name = model_name
         self._batch_size = batch_size
-        self._model = CrossEncoder(model_name, device="cpu", max_length=max_length)
+        # Identity activation: always return raw logits, whatever the model's default is,
+        # so the grounding threshold (sigmoid(logit) >= 0.5) means the same for every model.
+        self._model = CrossEncoder(
+            model_name, device="cpu", max_length=max_length, activation_fn=torch.nn.Identity()
+        )
 
     def score(self, query: str, passages: Sequence[str]) -> list[float]:
         if not passages:

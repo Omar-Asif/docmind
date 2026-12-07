@@ -29,6 +29,24 @@ def tokenize(text: str, drop_stopwords: bool = False) -> list[str]:
     return [t for t in tokens if t not in STOPWORDS] if drop_stopwords else tokens
 
 
+_SENTENCE_BREAK_RE = re.compile(r"(?<=[.!?।])\s+|\n+")
+_LEADING_CITATIONS_RE = re.compile(r"(?:\[\d+\]\s*)+")
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split on . ! ? । followed by whitespace, and on newlines. Citation markers that open a
+    fragment ("... 2022. [1] Next ...") belong to the previous sentence and are moved there."""
+    sentences: list[str] = []
+    for part in (p.strip() for p in _SENTENCE_BREAK_RE.split(text)):
+        lead = _LEADING_CITATIONS_RE.match(part)
+        if lead and sentences:
+            sentences[-1] = f"{sentences[-1]} {lead.group(0).strip()}"
+            part = part[lead.end() :].lstrip(" .!?।")
+        if part:
+            sentences.append(part)
+    return sentences
+
+
 def detect_lang(text: str, threshold: float = 0.3) -> Lang:
     """'bn' if at least `threshold` of letters are Bangla, else 'en'."""
     letters = len(_LETTER_RE.findall(text)) + len(_BANGLA_RE.findall(text))

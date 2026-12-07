@@ -1,4 +1,29 @@
-from docmind.textutils import detect_lang, tokenize
+from docmind.textutils import detect_lang, split_sentences, tokenize
+
+
+def test_split_sentences() -> None:
+    text = (
+        "It is 6.15 km long [1]. It opened in 2022. [2]\n- Bullet point\nসেতুটি দীর্ঘ। এটি নতুন [3]।"
+    )
+    assert split_sentences(text) == [
+        "It is 6.15 km long [1].",
+        "It opened in 2022. [2]",
+        "- Bullet point",
+        "সেতুটি দীর্ঘ।",
+        "এটি নতুন [3]।",
+    ]
+    assert split_sentences("  ") == []
+
+
+def test_split_sentences_moves_leading_markers_back() -> None:
+    assert split_sentences("A mangrove forest. [1][2] Tigers live there. [3].") == [
+        "A mangrove forest. [1][2]",
+        "Tigers live there. [3]",
+    ]
+    assert split_sentences("সুন্দরবন একটি বন। [1] এখানে বাঘ আছে।") == [
+        "সুন্দরবন একটি বন। [1]",
+        "এখানে বাঘ আছে।",
+    ]
 
 
 def test_tokenize_keeps_bangla_words_whole() -> None:

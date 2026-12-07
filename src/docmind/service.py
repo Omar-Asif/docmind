@@ -12,6 +12,7 @@ from qdrant_client import QdrantClient
 from docmind.chunking import Chunk, chunk_document
 from docmind.config import Settings
 from docmind.embeddings import E5Embedder, Embedder, HashingEmbedder
+from docmind.grounding import GroundingChecker, GroundingReport
 from docmind.ingest import Document, load_bytes, load_path
 from docmind.llm import AnswerGenerator, LLMClient, QueryRewriter, build_llm, cited_markers
 from docmind.retrieval import (
@@ -53,6 +54,7 @@ class QueryResult(BaseModel):
     reranked: bool
     search_queries: list[str]  # the question first, then any LLM rewrites
     generator: str
+    grounding: GroundingReport | None  # None for extractive answers or when disabled
     latency_ms: float
     timings_ms: dict[str, float]
 
@@ -90,6 +92,7 @@ class DocMindService:
         self.reranker = reranker
         self.rewriter = QueryRewriter(llm) if llm is not None else None
         self.generator = AnswerGenerator(llm)
+        self.grounding = GroundingChecker(reranker, settings.grounding_min_support)
         self._lock = threading.Lock()
         self._load_chunks()
 
@@ -183,6 +186,11 @@ class DocMindService:
 
         answer = self.generator.generate(question, contexts)
         timer.lap("generate")
+
+        grounding = None
+        if self.settings.grounding and self.generator.llm is not None and contexts:
+            grounding = self.grounding.check(answer, contexts)
+            timer.lap("grounding")
         cited = cited_markers(answer)
         citations = [
             Citation(
@@ -203,6 +211,7 @@ class DocMindService:
             reranked=use_rerank,
             search_queries=[question, *expansions],
             generator=self.generator.mode,
+            grounding=grounding,
             latency_ms=timer.total(),
             timings_ms=timer.timings,
         )
