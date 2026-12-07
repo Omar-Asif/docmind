@@ -26,7 +26,8 @@ Decisions (and why):
 
 Environment fallbacks:
 - `uv` was not installed. It was installed with `py -3.13 -m pip install --user uv`, and Python 3.11.18 with `uv python install 3.11`. Run uv as `py -3.13 -m uv ...`.
-- Docker is not installed locally. The Dockerfile and compose file are **not verified locally**; the CI `docker` job builds the image. The Qdrant backend is tested with qdrant-client's in-process `:memory:` mode, not a live server.
+- Docker is not installed locally. The Dockerfile **builds in CI** (run #1 green: lint, mypy, tests, docker build). The image has not been run, and `docker compose` with a live Qdrant is still unverified.
+- Pushing: Git Credential Manager here also holds a login for another GitHub account (`TMAn1An`). The remote URL is pinned to `https://Omar-Asif@github.com/...` so pushes use the Omar-Asif login. The Qdrant backend is tested with qdrant-client's in-process `:memory:` mode, not a live server.
 - `gh` CLI not installed; the GitHub remote has to be added with plain `git remote add` + `git push`.
 - `python` on PATH is an MSYS2 interpreter, so use `py -3.13` or `uv run`.
 
