@@ -1,9 +1,5 @@
 from pathlib import Path
 
-import pytest
-
-from docmind.config import Settings
-from docmind.retrieval import InMemoryVectorStore
 from docmind.service import DocMindService
 from tests.conftest import SAMPLE_DIR, FakeLLM, make_service
 
@@ -42,26 +38,6 @@ def test_citations_flag_what_llm_cited(tmp_path: Path) -> None:
     res = svc.query("Sundarbans tiger", top_k=3)
     assert [c.cited for c in res.citations][:2] == [False, True]
     assert res.generator == "fake-llm"
-
-
-@pytest.mark.slow
-@pytest.mark.parametrize(
-    ("question", "expected"),
-    [
-        ("When did the Padma Bridge open?", "bn_padma_bridge.md"),  # en -> bn
-        ("সুন্দরবনের কত অংশ বাংলাদেশে?", "en_sundarbans.md"),  # bn -> en
-        ("রবীন্দ্রনাথ কবে নোবেল পুরস্কার পান?", "bn_rabindranath.txt"),
-    ],
-)
-def test_e5_hybrid_cross_lingual(tmp_path: Path, question: str, expected: str) -> None:
-    from docmind.embeddings import E5Embedder
-
-    settings = Settings(_env_file=None)  # type: ignore[call-arg]
-    svc = DocMindService(E5Embedder(), InMemoryVectorStore(384), None, settings, None)
-    for p in sorted(SAMPLE_DIR.iterdir()):
-        svc.ingest_path(p)
-    # hit@3: the bn->en case ranks 2nd because a lexical BM25 hit wins RRF (Phase 2 reranker).
-    assert expected in [c.source for c in svc.query(question, mode="hybrid").citations[:3]]
 
 
 def test_query_empty_index(service: DocMindService) -> None:

@@ -22,6 +22,9 @@ class QueryRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     top_k: int | None = Field(default=None, ge=1, le=20)
     mode: RetrievalMode = "hybrid"
+    rerank: bool | None = Field(
+        default=None, description="Cross-encoder reranking; null = on if a reranker is configured."
+    )
 
 
 def _service(request: Request) -> DocMindService:
@@ -39,10 +42,13 @@ def create_app(service: DocMindService | None = None) -> FastAPI:
 
     @app.get("/health")
     def health(request: Request) -> dict[str, str | int]:
+        service = _service(request)
         return {
             "status": "ok",
             "version": __version__,
-            "chunks": len(_service(request).retriever.chunks),
+            "chunks": len(service.retriever.chunks),
+            "reranker": service.reranker.name if service.reranker else "none",
+            "generator": service.generator.mode,
         }
 
     @app.post("/ingest")
@@ -61,7 +67,7 @@ def create_app(service: DocMindService | None = None) -> FastAPI:
     @app.post("/query")
     def query(request: Request, body: QueryRequest) -> QueryResult:
         try:
-            return _service(request).query(body.question, body.top_k, body.mode)
+            return _service(request).query(body.question, body.top_k, body.mode, body.rerank)
         except LLMError as e:
             raise HTTPException(502, str(e)) from e
 
