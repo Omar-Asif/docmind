@@ -6,7 +6,10 @@
 DocMind is a bilingual (Bangla + English) document Q&A assistant: hybrid RAG with source citations, later a tool-using agent step and a rigorous eval harness. It is a portfolio project for AI/ML intern and entry-level roles, so code quality, tests and measured results matter more than feature count.
 
 ## Stack
-Python 3.11 · uv · FastAPI · Pydantic v2 · sentence-transformers (`intfloat/multilingual-e5-small`, 384-d) · rank_bm25 · numpy in-memory store or Qdrant · OpenAI-compatible LLM client (Groq / OpenAI / Gemini) · pytest · ruff · mypy (strict) · Docker · GitHub Actions.
+Python 3.11 · uv · FastAPI · Pydantic v2 · sentence-transformers (`intfloat/multilingual-e5-small`, 384-d; cross-encoder `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` for reranking and grounding) · rank_bm25 · numpy in-memory store or Qdrant · OpenAI-compatible LLM client (Groq / OpenAI / Gemini / any base URL) · pytest · ruff · mypy (strict) · Docker · GitHub Actions.
+
+## Query pipeline
+`question → [LLM rewrite → en+bn queries] → hybrid retrieve (dense + BM25, multi-query RRF, pool of 20) → cross-encoder rerank → top_k → LLM answer with [n] citations (or extractive) → grounding check`. Each stage can be toggled (settings + per-query flags) and is timed in `timings_ms`.
 
 ## Layout
 ```
@@ -16,12 +19,15 @@ src/docmind/
   ingest/          PDF/TXT/MD -> Document(pages); doc_id = content hash
   chunking/        recursive splitter with overlap -> Chunk (source, page, lang metadata)
   embeddings/      Embedder protocol; E5Embedder (real), HashingEmbedder (tests/offline)
-  retrieval/       BM25Index, InMemoryVectorStore / QdrantVectorStore, RRF, HybridRetriever
-  llm/             LLMClient protocol, OpenAICompatibleClient, prompts, AnswerGenerator
-  service.py       DocMindService: ingest, query, index persistence
+  retrieval/       BM25Index, InMemoryVectorStore / QdrantVectorStore, RRF, HybridRetriever,
+                   Reranker protocol + CrossEncoderReranker + rerank()
+  llm/             LLMClient protocol, OpenAICompatibleClient, prompts, AnswerGenerator,
+                   QueryRewriter (en+bn search queries)
+  grounding.py     GroundingChecker: per-sentence uncited / invalid_citation / weak_support
+  service.py       DocMindService: ingest, query pipeline, timings, index persistence
   api/app.py       FastAPI: GET /health, POST /ingest (multipart), POST /query
   eval/            Phase 3
-tests/             unit + API tests; `slow` marker = loads the real E5 model
+tests/             unit + API tests; `slow` marker = loads real models (test_model_quality.py)
 data/sample/       bilingual sample corpus; scripts/ = ingest_sample.py, make_sample_pdf.py
 docs/              ROADMAP.md, PROGRESS.md (later RESULTS.md)
 ```
@@ -43,6 +49,8 @@ docker compose up --build                 # API + Qdrant
 ## Conventions
 - Run format, lint, mypy and tests before every commit; never commit red. Small, logical commits (conventional-commit prefixes: feat/fix/chore/docs/test/data).
 - Fully typed, small functions; Protocols for swappable parts (Embedder, VectorStore, LLMClient); Pydantic models at boundaries.
-- New behaviour gets a unit test. Tests use `HashingEmbedder` + `FakeLLM` (tests/conftest.py) so they are fast and offline; anything that needs the real model is `@pytest.mark.slow`.
+- New behaviour gets a unit test. Tests use `HashingEmbedder` + `FakeLLM` + `FakeReranker` (tests/conftest.py) so they are fast and offline; anything that needs a real model is `@pytest.mark.slow`.
+- Quality changes need evidence: measure before picking a model or threshold (see the reranker benchmark and grounding calibration in PROGRESS) and record the numbers.
+- To exercise the LLM path without a key, point `DOCMIND_LLM_BASE_URL` at a local OpenAI-compatible stub or Ollama.
 - No secrets in the repo: keys only via `.env` (git-ignored). Retrieval mode (`dense` | `bm25` | `hybrid`) stays selectable per query; Phase 3 ablations depend on it.
 - If a tool or service is unavailable, use the simplest working fallback and record it in PROGRESS.md.

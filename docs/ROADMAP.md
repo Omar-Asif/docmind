@@ -20,17 +20,18 @@
 - [x] Sample corpus: 7 docs (3 Bangla, 4 English incl. PDF)
 - [x] Unit / API tests (51 incl. slow cross-lingual E5 tests)
 
-## Phase 2: Retrieval quality
-- [ ] Cross-encoder reranker over top-N hybrid candidates (multilingual, e.g. `BAAI/bge-reranker-v2-m3` or a smaller mMiniLM)
-- [ ] Query rewriting (LLM-based; optional translation bn↔en for BM25 leg)
-- [ ] Answer grounding check (every sentence cites a passage; flag/strip unsupported claims)
-- [ ] Config flags + tests for each; latency impact noted
+## Phase 2: Retrieval quality ✅
+- [x] Cross-encoder reranker over top-20 hybrid candidates (`mmarco-mMiniLMv2-L12-H384-v1`, picked over `bge-reranker-v2-m3` by benchmark: same top-1, ~9× faster)
+- [x] Query rewriting (LLM → en + bn keyword queries, multi-query RRF; opt-in until Phase 3 measures it)
+- [x] Answer grounding check (per-sentence: uncited / invalid citation / weak cross-encoder support; flagged, not stripped)
+- [x] Config flags + per-query overrides + tests for each; per-stage latency in `timings_ms`, numbers in PROGRESS
+- [x] `DOCMIND_LLM_BASE_URL` for any OpenAI-compatible server
 
 ## Phase 3: Evaluation harness
 - [ ] Golden Q&A set (~50, mixed bn/en, incl. cross-lingual) in `data/eval/`
 - [ ] Retrieval metrics: hit@k, MRR
 - [ ] Generation metrics: faithfulness, answer relevance (LLM-as-judge with fixed prompts)
-- [ ] Ablation table: BM25 vs dense vs hybrid vs +rerank → `docs/RESULTS.md`
+- [ ] Ablation table: BM25 vs dense vs hybrid vs +rerank (± query rewrite) → `docs/RESULTS.md`
 - [ ] `scripts/run_eval.py` + CI smoke eval on a tiny subset
 
 ## Phase 4: Agent
