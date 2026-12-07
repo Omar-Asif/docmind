@@ -1,6 +1,6 @@
 # DocMind
 
-![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Omar-Asif/docmind/actions/workflows/ci.yml/badge.svg)
 
 A bilingual (**Bangla + English**) document Q&A assistant. Upload PDFs, text or Markdown, then ask questions in either language. Answers cite their sources. Retrieval is **hybrid**: multilingual dense embeddings (`multilingual-e5-small`) plus BM25, fused with Reciprocal Rank Fusion. An English question can find a Bangla passage and vice versa.
 
