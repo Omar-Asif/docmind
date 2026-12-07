@@ -16,11 +16,11 @@ class BM25Index:
     def build(self, ids: Sequence[str], texts: Sequence[str]) -> None:
         """(Re)build from the full corpus; rank_bm25 has no incremental add."""
         self._ids = list(ids)
-        corpus = [tokenize(t) for t in texts]
+        corpus = [tokenize(t, drop_stopwords=True) for t in texts]
         self._bm25 = BM25Okapi(corpus) if corpus else None
 
     def search(self, query: str, k: int) -> list[tuple[str, float]]:
-        tokens = tokenize(query)
+        tokens = tokenize(query, drop_stopwords=True)
         if self._bm25 is None or not tokens:
             return []
         scores = np.asarray(self._bm25.get_scores(tokens))
