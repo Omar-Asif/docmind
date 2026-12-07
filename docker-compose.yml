@@ -1,0 +1,29 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DOCMIND_VECTOR_BACKEND: qdrant
+      DOCMIND_QDRANT_URL: http://qdrant:6333
+      DOCMIND_INDEX_DIR: /app/data/index
+    ports:
+      - "8000:8000"
+    volumes:
+      - index_data:/app/data/index
+      - hf_cache:/app/.cache/huggingface
+    depends_on:
+      - qdrant
+
+volumes:
+  qdrant_data:
+  index_data:
+  hf_cache:

@@ -1,0 +1,37 @@
+"""Runtime settings, read from environment variables prefixed with DOCMIND_."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LLMProvider = Literal["none", "groq", "openai", "gemini"]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="DOCMIND_", extra="ignore")
+
+    embedding_backend: Literal["e5", "hashing"] = "e5"
+    embedding_model: str = "intfloat/multilingual-e5-small"
+
+    vector_backend: Literal["memory", "qdrant"] = "memory"
+    qdrant_url: str | None = None
+    qdrant_collection: str = "docmind"
+    index_dir: Path = Path("data/index")
+
+    chunk_size: int = 800
+    chunk_overlap: int = 120
+    top_k: int = 5
+    rrf_k: int = 60
+
+    llm_provider: LLMProvider = "none"
+    llm_api_key: SecretStr | None = None
+    llm_model: str | None = None
+    llm_timeout_s: float = 30.0
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
