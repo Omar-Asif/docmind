@@ -4,7 +4,7 @@ import pytest
 
 from docmind.config import Settings
 from docmind.embeddings import E5Embedder
-from docmind.retrieval import CrossEncoderReranker, InMemoryVectorStore
+from docmind.retrieval import CrossEncoderReranker, InMemoryVectorStore, ScoredChunk
 from docmind.service import DocMindService
 from tests.conftest import SAMPLE_DIR
 
@@ -39,6 +39,29 @@ def service() -> DocMindService:
 @pytest.mark.parametrize(("question", "expected"), QUERIES)
 def test_reranked_top1(service: DocMindService, question: str, expected: str) -> None:
     assert service.query(question).citations[0].source == expected
+
+
+@pytest.mark.parametrize(
+    ("claim", "source", "grounded"),
+    [
+        ("The Padma Bridge is 6.15 kilometres long.", "bn_padma_bridge.md", True),  # en -> bn
+        ("সুন্দরবনের প্রায় ৬০ শতাংশ বাংলাদেশে অবস্থিত।", "en_sundarbans.md", True),  # bn -> en
+        ("Python was created by Guido van Rossum.", "en_python_history.pdf", True),
+        ("The Padma Bridge is 6.15 kilometres long.", "en_sundarbans.md", False),  # wrong source
+        ("Python was created by Guido van Rossum.", "bn_rabindranath.txt", False),  # wrong source
+        ("The Padma Bridge cost 50 billion US dollars to build.", "bn_padma_bridge.md", False),
+    ],
+)
+def test_grounding_with_real_cross_encoder(
+    service: DocMindService, claim: str, source: str, grounded: bool
+) -> None:
+    contexts = [
+        ScoredChunk(chunk=c, score=0.0) for c in service.retriever.chunks if c.source == source
+    ]
+    answer = claim + " " + "".join(f"[{i}]" for i in range(1, len(contexts) + 1))
+    report = service.grounding.check(answer, contexts)
+    assert report.grounded is grounded
+    assert report.claims[0].issue == ("ok" if grounded else "weak_support")
 
 
 @pytest.mark.parametrize(("question", "expected"), QUERIES[:3])
