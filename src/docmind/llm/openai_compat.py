@@ -50,7 +50,7 @@ def build_llm(settings: Settings) -> OpenAICompatibleClient | None:
         return None
     base_url, default_model = PROVIDERS[settings.llm_provider]
     return OpenAICompatibleClient(
-        base_url,
+        settings.llm_base_url or base_url,
         settings.llm_api_key.get_secret_value(),
         settings.llm_model or default_model,
         settings.llm_timeout_s,

@@ -85,3 +85,16 @@ def test_build_llm_from_settings() -> None:
         Settings(_env_file=None, llm_provider="groq", llm_api_key=SecretStr("k"))  # type: ignore[call-arg]
     )
     assert llm is not None and llm.model == "llama-3.1-8b-instant"
+    assert str(llm._http.base_url) == "https://api.groq.com/openai/v1/"
+
+    local = build_llm(
+        Settings(  # type: ignore[call-arg]
+            _env_file=None,
+            llm_provider="openai",
+            llm_api_key=SecretStr("k"),
+            llm_base_url="http://localhost:11434/v1",
+            llm_model="qwen2.5:3b",
+        )
+    )
+    assert local is not None and local.model == "qwen2.5:3b"
+    assert str(local._http.base_url) == "http://localhost:11434/v1/"

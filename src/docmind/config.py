@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     llm_provider: LLMProvider = "none"
     llm_api_key: SecretStr | None = None
     llm_model: str | None = None
+    # Override the provider's endpoint, e.g. a local Ollama/vLLM/LM Studio OpenAI-compatible URL
+    llm_base_url: str | None = None
     llm_timeout_s: float = 30.0
     # Default for queries that don't set `rewrite`; needs an LLM. Off until Phase 3 measures it.
     query_rewrite: bool = False
