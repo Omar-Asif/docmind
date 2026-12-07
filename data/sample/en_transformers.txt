@@ -1,0 +1,9 @@
+Transformers and Sentence Embeddings
+
+The Transformer architecture was introduced in the 2017 paper "Attention Is All You Need" by Vaswani et al. It replaced recurrence with self-attention, letting every token attend to every other token in parallel. Key components are multi-head attention, position-wise feed-forward layers, residual connections, layer normalisation and positional encodings.
+
+The original model used an encoder-decoder design for machine translation. BERT (2018) uses only the encoder and is pre-trained with masked language modelling. GPT models use only the decoder and are trained to predict the next token.
+
+Sentence embeddings map a whole sentence or passage to a single vector so that similar meanings lie close together. Sentence-BERT (Reimers and Gurevych, 2019) fine-tuned BERT with a siamese network for this purpose. The E5 family of embedding models from Microsoft (Wang et al., 2022) is trained with weakly supervised contrastive learning on large collections of text pairs.
+
+multilingual-e5-small is a compact multilingual E5 model that produces 384-dimensional vectors and supports about 100 languages, including Bangla. E5 models expect the prefix "query: " on search queries and "passage: " on documents.
