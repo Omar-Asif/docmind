@@ -26,10 +26,15 @@ src/docmind/
   grounding.py     GroundingChecker: per-sentence uncited / invalid_citation / weak_support
   service.py       DocMindService: ingest, query pipeline, timings, index persistence
   api/app.py       FastAPI: GET /health, POST /ingest (multipart), POST /query
-  eval/            Phase 3
+  eval/            golden.py (items, chunk-level relevance), metrics.py (hit@k, MRR),
+                   retrieval.py (ablation configs), judge.py (LLM judge), generation.py,
+                   llm_cache.py (disk cache + shared throttle), runner.py, report.py
 tests/             unit + API tests; `slow` marker = loads real models (test_model_quality.py)
-data/sample/       bilingual sample corpus; scripts/ = ingest_sample.py, make_sample_pdf.py
-docs/              ROADMAP.md, PROGRESS.md (later RESULTS.md)
+data/sample/       bilingual demo corpus (7 docs)
+data/eval/         golden.jsonl (53 Q&A with evidence spans), distractors/ (eval-only hard
+                   negatives), results.json; llm_cache.jsonl is git-ignored
+scripts/           ingest_sample.py, make_sample_pdf.py, run_eval.py
+docs/              ROADMAP.md, PROGRESS.md, RESULTS.md (generated tables + hand-written Findings)
 ```
 
 ## Commands
@@ -42,6 +47,8 @@ uv run pytest -m "not slow"               # fast tests (what CI runs)
 uv run pytest                             # all tests incl. real E5 model
 uv run uvicorn docmind.api.app:app --reload --port 8000
 uv run python scripts/ingest_sample.py --query "When did the Padma Bridge open?"
+uv run python scripts/run_eval.py --no-llm  # retrieval ablation -> docs/RESULTS.md (~1 min)
+uv run python scripts/run_eval.py           # + rewrite rows and LLM judge (needs a key)
 docker compose up --build                 # API + Qdrant
 ```
 `make check` runs lint, type check and fast tests (needs `make`).
@@ -51,6 +58,7 @@ docker compose up --build                 # API + Qdrant
 - Fully typed, small functions; Protocols for swappable parts (Embedder, VectorStore, LLMClient); Pydantic models at boundaries.
 - New behaviour gets a unit test. Tests use `HashingEmbedder` + `FakeLLM` + `FakeReranker` (tests/conftest.py) so they are fast and offline; anything that needs a real model is `@pytest.mark.slow`.
 - Quality changes need evidence: measure before picking a model or threshold (see the reranker benchmark and grounding calibration in PROGRESS) and record the numbers.
+- Any change to chunking, retrieval, reranking or prompts: rerun `scripts/run_eval.py` and commit the regenerated `docs/RESULTS.md` + `data/eval/results.json`. Only edit RESULTS.md inside the Findings markers. New golden items need an exact evidence span (the validator test enforces it); distractors must never contain one.
 - To exercise the LLM path without a key, point `DOCMIND_LLM_BASE_URL` at a local OpenAI-compatible stub or Ollama.
 - No secrets in the repo: keys only via `.env` (git-ignored). Retrieval mode (`dense` | `bm25` | `hybrid`) stays selectable per query; Phase 3 ablations depend on it.
 - If a tool or service is unavailable, use the simplest working fallback and record it in PROGRESS.md.

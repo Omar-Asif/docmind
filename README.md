@@ -9,7 +9,22 @@ A bilingual (**Bangla + English**) document Q&A assistant. Upload PDFs, text or 
 - **Optional LLM query rewriting** into English and Bangla search queries.
 - **Grounding check:** every sentence of a generated answer is flagged if it is uncited, cites a passage that doesn't exist, or cites a passage that doesn't support it.
 
-**Status:** Phases 0–2 of 6 are complete (core RAG, API, retrieval quality). See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+**Status:** Phases 0–3 of 6 are complete: core RAG, API, retrieval quality and evaluation harness. The LLM-judged answer-quality numbers are still pending an API key. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Results
+
+The eval uses a 53-question bilingual golden set (23 cross-lingual questions) over a corpus with hard-negative distractors. A retrieved chunk counts as a hit only if it contains the answer's evidence span. Full tables and analysis are in [docs/RESULTS.md](docs/RESULTS.md).
+
+| Retrieval | hit@1 | cross-lingual hit@1 | MRR@10 |
+|---|---|---|---|
+| BM25 | 50.9% | 0.0% | 0.542 |
+| Dense (multilingual-e5-small) | 83.0% | 69.6% | 0.874 |
+| Hybrid (RRF) | 60.4% | 21.7% | 0.713 |
+| **Hybrid + cross-encoder rerank** (default) | **96.2%** | **95.7%** | **0.981** |
+
+What the numbers show:
+- Reranking is the single biggest gain.
+- Plain RRF hybrid is *worse* than dense alone on cross-lingual questions, because BM25 contributes noise there with equal weight in the fusion.
 
 ## Quickstart
 
@@ -50,6 +65,8 @@ docker compose up --build
 ```bash
 uv run ruff check . && uv run mypy && uv run pytest -m "not slow"   # what CI runs
 uv run pytest                                                        # + real-model tests
+uv run python scripts/run_eval.py --no-llm                           # retrieval ablation
+uv run python scripts/run_eval.py                                    # + LLM judge (needs a key)
 ```
 
 ## Stack
