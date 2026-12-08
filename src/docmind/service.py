@@ -22,6 +22,7 @@ from docmind.retrieval import (
     QdrantVectorStore,
     Reranker,
     RetrievalMode,
+    ScoredChunk,
     VectorStore,
 )
 from docmind.retrieval import rerank as _rerank
@@ -56,6 +57,13 @@ class QueryResult(BaseModel):
     generator: str
     grounding: GroundingReport | None  # None for extractive answers or when disabled
     latency_ms: float
+    timings_ms: dict[str, float]
+
+
+class SearchResult(BaseModel):
+    contexts: list[ScoredChunk]
+    search_queries: list[str]
+    reranked: bool
     timings_ms: dict[str, float]
 
 
@@ -157,17 +165,17 @@ class DocMindService:
 
     # ---- query -------------------------------------------------------------------------
 
-    def query(
+    def search(
         self,
         question: str,
         top_k: int | None = None,
         mode: RetrievalMode = "hybrid",
         rerank: bool | None = None,
         rewrite: bool | None = None,
-    ) -> QueryResult:
-        """`None` flags fall back to defaults: rerank if a reranker is configured, rewrite per
-        `settings.query_rewrite` (both are no-ops when the component is missing)."""
-        timer = _Timer()
+        timer: _Timer | None = None,
+    ) -> SearchResult:
+        """Rewrite -> retrieve -> rerank, without generation. Flags as in `query`."""
+        timer = timer or _Timer()
         k = top_k or self.settings.top_k
         use_rerank = self.reranker is not None and rerank is not False
         want_rewrite = self.settings.query_rewrite if rewrite is None else rewrite
@@ -183,6 +191,26 @@ class DocMindService:
         if use_rerank and self.reranker is not None:
             contexts = _rerank(self.reranker, question, contexts, k)
             timer.lap("rerank")
+        return SearchResult(
+            contexts=contexts,
+            search_queries=[question, *expansions],
+            reranked=use_rerank,
+            timings_ms=dict(timer.timings),
+        )
+
+    def query(
+        self,
+        question: str,
+        top_k: int | None = None,
+        mode: RetrievalMode = "hybrid",
+        rerank: bool | None = None,
+        rewrite: bool | None = None,
+    ) -> QueryResult:
+        """`None` flags fall back to defaults: rerank if a reranker is configured, rewrite per
+        `settings.query_rewrite` (both are no-ops when the component is missing)."""
+        timer = _Timer()
+        found = self.search(question, top_k, mode, rerank, rewrite, timer)
+        contexts = found.contexts
 
         answer = self.generator.generate(question, contexts)
         timer.lap("generate")
@@ -208,8 +236,8 @@ class DocMindService:
             answer=answer,
             citations=citations,
             mode=mode,
-            reranked=use_rerank,
-            search_queries=[question, *expansions],
+            reranked=found.reranked,
+            search_queries=found.search_queries,
             generator=self.generator.mode,
             grounding=grounding,
             latency_ms=timer.total(),
