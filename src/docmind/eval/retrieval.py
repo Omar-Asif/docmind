@@ -28,6 +28,7 @@ CONFIGS = [
     RetrievalConfig(name="BM25", mode="bm25"),
     RetrievalConfig(name="Dense (E5)", mode="dense"),
     RetrievalConfig(name="Hybrid (RRF)", mode="hybrid"),
+    RetrievalConfig(name="Dense + rerank", mode="dense", rerank=True),
     RetrievalConfig(name="Hybrid + rerank", mode="hybrid", rerank=True),
     RetrievalConfig(name="BM25 + rewrite", mode="bm25", rewrite=True),
     RetrievalConfig(name="Hybrid + rewrite", mode="hybrid", rewrite=True),

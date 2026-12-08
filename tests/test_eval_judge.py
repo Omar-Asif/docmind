@@ -5,7 +5,7 @@ import pytest
 from docmind.chunking import Chunk
 from docmind.eval.generation import evaluate_generation
 from docmind.eval.judge import FAITHFULNESS_PROMPT, RELEVANCE_PROMPT, Judge, JudgeError
-from docmind.eval.llm_cache import CachingLLM, ThrottledLLM
+from docmind.eval.llm_cache import CachingLLM, Throttle, ThrottledLLM
 from docmind.llm import LLMError, Message
 from docmind.retrieval import ScoredChunk
 from tests.conftest import SAMPLE_DIR, FakeLLM, make_service
@@ -96,7 +96,7 @@ def test_caching_llm_persists_and_keys_on_messages(tmp_path: Path) -> None:
     assert len(inner.calls) == 2
 
 
-def test_throttled_llm_spaces_calls() -> None:
+def test_shared_throttle_spaces_calls_across_clients() -> None:
     now = [100.0]
     sleeps: list[float] = []
 
@@ -104,13 +104,14 @@ def test_throttled_llm_spaces_calls() -> None:
         sleeps.append(s)
         now[0] += s
 
-    llm = ThrottledLLM(FakeLLM(), 4.0, clock=lambda: now[0], sleep=sleep)
+    throttle = Throttle(4.0, clock=lambda: now[0], sleep=sleep)
+    gen, judge = ThrottledLLM(FakeLLM(), throttle), ThrottledLLM(FakeLLM(), throttle)
     msg: list[Message] = [{"role": "user", "content": "x"}]
-    llm.generate(msg)
+    gen.generate(msg)
     now[0] += 1.0
-    llm.generate(msg)
+    judge.generate(msg)  # different client, same throttle -> waits 3 s
     now[0] += 10.0
-    llm.generate(msg)
+    gen.generate(msg)
     assert sleeps == [3.0]
 
 
