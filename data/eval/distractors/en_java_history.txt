@@ -1,0 +1,7 @@
+A Short History of Java
+
+Java is a general-purpose, object-oriented programming language created by James Gosling and his team at Sun Microsystems. The project began in 1991. The language was first named Oak, after an oak tree outside Gosling's office, and was later renamed Java.
+
+Sun announced Java publicly in 1995, and version 1.0 of the Java Development Kit followed in January 1996. Java programs are compiled to bytecode that runs on the Java Virtual Machine, which gave the language its slogan "write once, run anywhere".
+
+Oracle acquired Sun Microsystems in 2010 and has stewarded Java since. Java 8, released in 2014, added lambda expressions and the Streams API. Changes to the platform are proposed and reviewed through the Java Community Process.

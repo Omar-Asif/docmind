@@ -13,18 +13,35 @@ from docmind.textutils import detect_lang
 from tests.conftest import SAMPLE_DIR
 from tests.test_model_quality import QUERIES
 
-GOLDEN_PATH = Path(__file__).resolve().parents[1] / "data" / "eval" / "golden.jsonl"
-GOLDEN = load_golden(GOLDEN_PATH)
+EVAL_DIR = Path(__file__).resolve().parents[1] / "data" / "eval"
+GOLDEN = load_golden(EVAL_DIR / "golden.jsonl")
+DISTRACTOR_DIR = EVAL_DIR / "distractors"
+
+
+def _chunks_of(directory: Path) -> list[Chunk]:
+    s = Settings(_env_file=None)  # type: ignore[call-arg]
+    return [
+        c
+        for p in sorted(directory.iterdir())
+        for c in chunk_document(load_path(p), s.chunk_size, s.chunk_overlap)
+    ]
 
 
 @pytest.fixture(scope="module")
 def chunks() -> list[Chunk]:
-    s = Settings(_env_file=None)  # type: ignore[call-arg]
-    return [
-        c
-        for p in sorted(SAMPLE_DIR.iterdir())
-        for c in chunk_document(load_path(p), s.chunk_size, s.chunk_overlap)
-    ]
+    return _chunks_of(SAMPLE_DIR)
+
+
+def test_distractors_never_contain_an_answer() -> None:
+    """Hard negatives must look relevant without holding any golden evidence span, or a
+    correct retriever would be penalised for finding a legitimate answer elsewhere."""
+    distractors = _chunks_of(DISTRACTOR_DIR)
+    assert len({c.source for c in distractors}) >= 10
+    assert not {c.source for c in distractors} & {g.source for g in GOLDEN}
+    normalized = [" ".join(c.text.split()) for c in distractors]
+    for item in GOLDEN:
+        span = " ".join(item.evidence.split())
+        assert not any(span in text for text in normalized), item.id
 
 
 def test_size_and_mix() -> None:
