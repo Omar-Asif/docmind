@@ -5,11 +5,10 @@ BM25 leg a same-language query for cross-lingual questions. Any failure degrades
 "no rewrites" rather than failing the request.
 """
 
-import json
 import logging
-import re
 
 from docmind.llm.base import LLMClient, LLMError, Message
+from docmind.llm.jsonparse import extract_json_object
 
 log = logging.getLogger(__name__)
 
@@ -19,19 +18,12 @@ REWRITE_SYSTEM_PROMPT = (
     '"bn": "<Bangla search query>"}. Keep names, numbers and key terms, drop filler words, '
     "and do not answer the question."
 )
-_JSON_OBJECT_RE = re.compile(r"\{.*\}", re.DOTALL)
 
 
 def parse_rewrites(raw: str, question: str, max_chars: int = 300) -> list[str]:
     """Extract the en/bn queries, dropping empties and duplicates of the question."""
-    match = _JSON_OBJECT_RE.search(raw)
-    if not match:
-        return []
-    try:
-        data = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return []
-    if not isinstance(data, dict):
+    data = extract_json_object(raw)
+    if data is None:
         return []
     seen = {" ".join(question.split()).casefold()}
     out: list[str] = []
