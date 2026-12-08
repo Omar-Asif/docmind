@@ -1,0 +1,2650 @@
+{
+  "created": "2026-12-08 19:10 UTC",
+  "git_commit": "f338620",
+  "subset": "all",
+  "n_items": 53,
+  "n_en": 33,
+  "n_bn": 20,
+  "n_cross_lingual": 23,
+  "corpus_docs": 17,
+  "distractor_docs": 10,
+  "corpus_chunks": 28,
+  "rerank_pool": 20,
+  "embedder": "intfloat/multilingual-e5-small",
+  "reranker": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "llm": null,
+  "judge": null,
+  "retrieval": [
+    {
+      "config": {
+        "name": "BM25",
+        "mode": "bm25",
+        "rerank": false,
+        "rewrite": false
+      },
+      "overall": {
+        "n": 53,
+        "hit_at_1": 0.5094339622641509,
+        "hit_at_3": 0.5660377358490566,
+        "hit_at_5": 0.5849056603773585,
+        "mrr_at_10": 0.5424528301886793
+      },
+      "groups": {
+        "en questions": {
+          "n": 33,
+          "hit_at_1": 0.5151515151515151,
+          "hit_at_3": 0.5757575757575758,
+          "hit_at_5": 0.5757575757575758,
+          "mrr_at_10": 0.5454545454545454
+        },
+        "bn questions": {
+          "n": 20,
+          "hit_at_1": 0.5,
+          "hit_at_3": 0.55,
+          "hit_at_5": 0.6,
+          "mrr_at_10": 0.5375
+        },
+        "same-language": {
+          "n": 30,
+          "hit_at_1": 0.9,
+          "hit_at_3": 0.9666666666666667,
+          "hit_at_5": 0.9666666666666667,
+          "mrr_at_10": 0.9333333333333333
+        },
+        "cross-lingual": {
+          "n": 23,
+          "hit_at_1": 0.0,
+          "hit_at_3": 0.043478260869565216,
+          "hit_at_5": 0.08695652173913043,
+          "mrr_at_10": 0.03260869565217391
+        }
+      },
+      "median_latency_ms": 0.1,
+      "items": [
+        {
+          "id": "q01",
+          "rank": null,
+          "top_source": null,
+          "search_queries": [
+            "When did the Padma Bridge open?"
+          ],
+          "latency_ms": 0.2
+        },
+        {
+          "id": "q02",
+          "rank": null,
+          "top_source": "en_rnn_attention.txt",
+          "search_queries": [
+            "How long is the Padma Bridge?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q03",
+          "rank": null,
+          "top_source": "en_classic_ir.md",
+          "search_queries": [
+            "Which company built the main structure of the Padma Bridge?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q04",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কোন দুটি প্রান্তকে যুক্ত করেছে?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q05",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতুর নিচের তলায় কী আছে?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q06",
+          "rank": null,
+          "top_source": "en_rnn_attention.txt",
+          "search_queries": [
+            "How many districts does the Padma Bridge connect directly to Dhaka by road?"
+          ],
+          "latency_ms": 0.2
+        },
+        {
+          "id": "q07",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কার অর্থায়নে নির্মিত হয়?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q08",
+          "rank": null,
+          "top_source": null,
+          "search_queries": [
+            "When was the rail link on the Padma Bridge inaugurated?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q09",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবস কবে ঘোষণা করা হয়?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q10",
+          "rank": null,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who were some of the people killed on 21 February 1952?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q11",
+          "rank": null,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What triggered the Bengali Language Movement in 1948?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q12",
+          "rank": null,
+          "top_source": "en_java_history.txt",
+          "search_queries": [
+            "Since which year has International Mother Language Day been observed worldwide?"
+          ],
+          "latency_ms": 0.2
+        },
+        {
+          "id": "q13",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "শহীদ মিনার কোথায় নির্মাণ করা হয়?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q14",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "বাংলা কবে পাকিস্তানের সংবিধানে রাষ্ট্রভাষার স্বীকৃতি পায়?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q15",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবসের উদ্দেশ্য কী?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q16",
+          "rank": null,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What happened in Dhaka on 21 February 1952?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q17",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কবে নোবেল পুরস্কার পান?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q18",
+          "rank": null,
+          "top_source": "en_bengal_tiger.md",
+          "search_queries": [
+            "Who wrote Bangladesh's national anthem?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q19",
+          "rank": null,
+          "top_source": null,
+          "search_queries": [
+            "When was Rabindranath Tagore born?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q20",
+          "rank": null,
+          "top_source": "en_classic_ir.md",
+          "search_queries": [
+            "Which university did Tagore found, and in which year?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q21",
+          "rank": null,
+          "top_source": "en_word_embeddings.md",
+          "search_queries": [
+            "Why did Tagore give up his knighthood?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q22",
+          "rank": null,
+          "top_source": "bn_nazrul.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথের লেখা কয়েকটি উপন্যাসের নাম কী?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q23",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কতগুলো গান রচনা করেছেন?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q24",
+          "rank": null,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "Which country's national anthem is Jana Gana Mana, and who wrote it?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q25",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ ঠাকুরের পিতার নাম কী?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q26",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who created Python?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q27",
+          "rank": null,
+          "top_source": "bn_nazrul.txt",
+          "search_queries": [
+            "পাইথন প্রথম কবে প্রকাশিত হয়?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q28",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Where does the name Python come from?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q29",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When was Python 3.0 released?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q30",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When did Python 2 reach end of life?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q31",
+          "rank": 2,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who governs the Python language today?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q32",
+          "rank": null,
+          "top_source": null,
+          "search_queries": [
+            "পাইথনের অফিশিয়াল স্টাইল গাইড কোনটি?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q33",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What features did Python 2.0 add?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q34",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What is reciprocal rank fusion?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q35",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Who introduced the term retrieval-augmented generation?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q36",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What value is k usually set to in RRF?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q37",
+          "rank": 4,
+          "top_source": "bn_dhaka.md",
+          "search_queries": [
+            "BM25 কী ধরনের পদ্ধতি এবং এটি কোন ক্ষেত্রে ভালো কাজ করে?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q38",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Why is overlap used between neighbouring chunks?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q39",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What does a cross-encoder reranker do?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q40",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Which metrics are commonly used to measure retrieval quality in RAG systems?"
+          ],
+          "latency_ms": 0.2
+        },
+        {
+          "id": "q41",
+          "rank": null,
+          "top_source": "bn_liberation_war.md",
+          "search_queries": [
+            "ডেন্স রিট্রিভাল কীভাবে কাজ করে?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q42",
+          "rank": null,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "সুন্দরবনের কত অংশ বাংলাদেশে?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q43",
+          "rank": null,
+          "top_source": "bn_dhaka.md",
+          "search_queries": [
+            "সুন্দরবনে কোন বাঘ পাওয়া যায়?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q44",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "When was the Sundarbans Reserve Forest inscribed as a UNESCO World Heritage Site?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q45",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "Which rivers form the delta where the Sundarbans lies?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q46",
+          "rank": null,
+          "top_source": "bn_liberation_war.md",
+          "search_queries": [
+            "সুন্দরবনের নাম কোথা থেকে এসেছে বলে ধারণা করা হয়?"
+          ],
+          "latency_ms": 0.2
+        },
+        {
+          "id": "q47",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "What threatens the Sundarbans ecosystem?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q48",
+          "rank": 2,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "How large is the Sundarbans?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q49",
+          "rank": null,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "ট্রান্সফরমার মডেল কোন পেপারে প্রথম প্রস্তাব করা হয়?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q50",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "How many dimensions do multilingual-e5-small vectors have?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q51",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "What prefixes do E5 models expect on queries and documents?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q52",
+          "rank": 2,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "BERT কীভাবে প্রি-ট্রেইন করা হয়?"
+          ],
+          "latency_ms": 0.1
+        },
+        {
+          "id": "q53",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "Who proposed Sentence-BERT?"
+          ],
+          "latency_ms": 0.1
+        }
+      ]
+    },
+    {
+      "config": {
+        "name": "Dense (E5)",
+        "mode": "dense",
+        "rerank": false,
+        "rewrite": false
+      },
+      "overall": {
+        "n": 53,
+        "hit_at_1": 0.8301886792452831,
+        "hit_at_3": 0.9245283018867925,
+        "hit_at_5": 0.9245283018867925,
+        "mrr_at_10": 0.8742138364779874
+      },
+      "groups": {
+        "en questions": {
+          "n": 33,
+          "hit_at_1": 0.7878787878787878,
+          "hit_at_3": 0.8787878787878788,
+          "hit_at_5": 0.8787878787878788,
+          "mrr_at_10": 0.8282828282828283
+        },
+        "bn questions": {
+          "n": 20,
+          "hit_at_1": 0.9,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.95
+        },
+        "same-language": {
+          "n": 30,
+          "hit_at_1": 0.9333333333333333,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.961111111111111
+        },
+        "cross-lingual": {
+          "n": 23,
+          "hit_at_1": 0.6956521739130435,
+          "hit_at_3": 0.8260869565217391,
+          "hit_at_5": 0.8260869565217391,
+          "mrr_at_10": 0.7608695652173914
+        }
+      },
+      "median_latency_ms": 15.9,
+      "items": [
+        {
+          "id": "q01",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "When did the Padma Bridge open?"
+          ],
+          "latency_ms": 18.0
+        },
+        {
+          "id": "q02",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "How long is the Padma Bridge?"
+          ],
+          "latency_ms": 14.4
+        },
+        {
+          "id": "q03",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "Which company built the main structure of the Padma Bridge?"
+          ],
+          "latency_ms": 16.4
+        },
+        {
+          "id": "q04",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কোন দুটি প্রান্তকে যুক্ত করেছে?"
+          ],
+          "latency_ms": 14.4
+        },
+        {
+          "id": "q05",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতুর নিচের তলায় কী আছে?"
+          ],
+          "latency_ms": 13.8
+        },
+        {
+          "id": "q06",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "How many districts does the Padma Bridge connect directly to Dhaka by road?"
+          ],
+          "latency_ms": 16.0
+        },
+        {
+          "id": "q07",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কার অর্থায়নে নির্মিত হয়?"
+          ],
+          "latency_ms": 16.6
+        },
+        {
+          "id": "q08",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "When was the rail link on the Padma Bridge inaugurated?"
+          ],
+          "latency_ms": 16.0
+        },
+        {
+          "id": "q09",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবস কবে ঘোষণা করা হয়?"
+          ],
+          "latency_ms": 17.6
+        },
+        {
+          "id": "q10",
+          "rank": 6,
+          "top_source": "bn_liberation_war.md",
+          "search_queries": [
+            "Who were some of the people killed on 21 February 1952?"
+          ],
+          "latency_ms": 16.8
+        },
+        {
+          "id": "q11",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "What triggered the Bengali Language Movement in 1948?"
+          ],
+          "latency_ms": 17.0
+        },
+        {
+          "id": "q12",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "Since which year has International Mother Language Day been observed worldwide?"
+          ],
+          "latency_ms": 17.6
+        },
+        {
+          "id": "q13",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "শহীদ মিনার কোথায় নির্মাণ করা হয়?"
+          ],
+          "latency_ms": 17.5
+        },
+        {
+          "id": "q14",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "বাংলা কবে পাকিস্তানের সংবিধানে রাষ্ট্রভাষার স্বীকৃতি পায়?"
+          ],
+          "latency_ms": 17.5
+        },
+        {
+          "id": "q15",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবসের উদ্দেশ্য কী?"
+          ],
+          "latency_ms": 17.5
+        },
+        {
+          "id": "q16",
+          "rank": 3,
+          "top_source": "bn_dhaka.md",
+          "search_queries": [
+            "What happened in Dhaka on 21 February 1952?"
+          ],
+          "latency_ms": 17.3
+        },
+        {
+          "id": "q17",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কবে নোবেল পুরস্কার পান?"
+          ],
+          "latency_ms": 16.8
+        },
+        {
+          "id": "q18",
+          "rank": 3,
+          "top_source": "bn_nazrul.txt",
+          "search_queries": [
+            "Who wrote Bangladesh's national anthem?"
+          ],
+          "latency_ms": 15.8
+        },
+        {
+          "id": "q19",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "When was Rabindranath Tagore born?"
+          ],
+          "latency_ms": 15.2
+        },
+        {
+          "id": "q20",
+          "rank": null,
+          "top_source": "en_bengal_tiger.md",
+          "search_queries": [
+            "Which university did Tagore found, and in which year?"
+          ],
+          "latency_ms": 16.1
+        },
+        {
+          "id": "q21",
+          "rank": null,
+          "top_source": "en_bengal_tiger.md",
+          "search_queries": [
+            "Why did Tagore give up his knighthood?"
+          ],
+          "latency_ms": 15.7
+        },
+        {
+          "id": "q22",
+          "rank": 2,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথের লেখা কয়েকটি উপন্যাসের নাম কী?"
+          ],
+          "latency_ms": 15.9
+        },
+        {
+          "id": "q23",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কতগুলো গান রচনা করেছেন?"
+          ],
+          "latency_ms": 15.7
+        },
+        {
+          "id": "q24",
+          "rank": 6,
+          "top_source": "bn_nazrul.txt",
+          "search_queries": [
+            "Which country's national anthem is Jana Gana Mana, and who wrote it?"
+          ],
+          "latency_ms": 16.4
+        },
+        {
+          "id": "q25",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ ঠাকুরের পিতার নাম কী?"
+          ],
+          "latency_ms": 15.8
+        },
+        {
+          "id": "q26",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who created Python?"
+          ],
+          "latency_ms": 14.7
+        },
+        {
+          "id": "q27",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "পাইথন প্রথম কবে প্রকাশিত হয়?"
+          ],
+          "latency_ms": 16.1
+        },
+        {
+          "id": "q28",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Where does the name Python come from?"
+          ],
+          "latency_ms": 15.3
+        },
+        {
+          "id": "q29",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When was Python 3.0 released?"
+          ],
+          "latency_ms": 15.0
+        },
+        {
+          "id": "q30",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When did Python 2 reach end of life?"
+          ],
+          "latency_ms": 15.7
+        },
+        {
+          "id": "q31",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who governs the Python language today?"
+          ],
+          "latency_ms": 15.3
+        },
+        {
+          "id": "q32",
+          "rank": 2,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "পাইথনের অফিশিয়াল স্টাইল গাইড কোনটি?"
+          ],
+          "latency_ms": 15.8
+        },
+        {
+          "id": "q33",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What features did Python 2.0 add?"
+          ],
+          "latency_ms": 15.4
+        },
+        {
+          "id": "q34",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What is reciprocal rank fusion?"
+          ],
+          "latency_ms": 14.8
+        },
+        {
+          "id": "q35",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Who introduced the term retrieval-augmented generation?"
+          ],
+          "latency_ms": 15.9
+        },
+        {
+          "id": "q36",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What value is k usually set to in RRF?"
+          ],
+          "latency_ms": 15.5
+        },
+        {
+          "id": "q37",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "BM25 কী ধরনের পদ্ধতি এবং এটি কোন ক্ষেত্রে ভালো কাজ করে?"
+          ],
+          "latency_ms": 16.4
+        },
+        {
+          "id": "q38",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Why is overlap used between neighbouring chunks?"
+          ],
+          "latency_ms": 15.7
+        },
+        {
+          "id": "q39",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What does a cross-encoder reranker do?"
+          ],
+          "latency_ms": 15.8
+        },
+        {
+          "id": "q40",
+          "rank": 3,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Which metrics are commonly used to measure retrieval quality in RAG systems?"
+          ],
+          "latency_ms": 16.6
+        },
+        {
+          "id": "q41",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "ডেন্স রিট্রিভাল কীভাবে কাজ করে?"
+          ],
+          "latency_ms": 15.6
+        },
+        {
+          "id": "q42",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনের কত অংশ বাংলাদেশে?"
+          ],
+          "latency_ms": 15.1
+        },
+        {
+          "id": "q43",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনে কোন বাঘ পাওয়া যায়?"
+          ],
+          "latency_ms": 15.2
+        },
+        {
+          "id": "q44",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "When was the Sundarbans Reserve Forest inscribed as a UNESCO World Heritage Site?"
+          ],
+          "latency_ms": 17.1
+        },
+        {
+          "id": "q45",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "Which rivers form the delta where the Sundarbans lies?"
+          ],
+          "latency_ms": 16.4
+        },
+        {
+          "id": "q46",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনের নাম কোথা থেকে এসেছে বলে ধারণা করা হয়?"
+          ],
+          "latency_ms": 16.0
+        },
+        {
+          "id": "q47",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "What threatens the Sundarbans ecosystem?"
+          ],
+          "latency_ms": 16.1
+        },
+        {
+          "id": "q48",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "How large is the Sundarbans?"
+          ],
+          "latency_ms": 15.5
+        },
+        {
+          "id": "q49",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "ট্রান্সফরমার মডেল কোন পেপারে প্রথম প্রস্তাব করা হয়?"
+          ],
+          "latency_ms": 16.3
+        },
+        {
+          "id": "q50",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "How many dimensions do multilingual-e5-small vectors have?"
+          ],
+          "latency_ms": 16.4
+        },
+        {
+          "id": "q51",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "What prefixes do E5 models expect on queries and documents?"
+          ],
+          "latency_ms": 16.7
+        },
+        {
+          "id": "q52",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "BERT কীভাবে প্রি-ট্রেইন করা হয়?"
+          ],
+          "latency_ms": 15.6
+        },
+        {
+          "id": "q53",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "Who proposed Sentence-BERT?"
+          ],
+          "latency_ms": 15.4
+        }
+      ]
+    },
+    {
+      "config": {
+        "name": "Hybrid (RRF)",
+        "mode": "hybrid",
+        "rerank": false,
+        "rewrite": false
+      },
+      "overall": {
+        "n": 53,
+        "hit_at_1": 0.6037735849056604,
+        "hit_at_3": 0.7735849056603774,
+        "hit_at_5": 0.8301886792452831,
+        "mrr_at_10": 0.7127732854147948
+      },
+      "groups": {
+        "en questions": {
+          "n": 33,
+          "hit_at_1": 0.6060606060606061,
+          "hit_at_3": 0.7575757575757576,
+          "hit_at_5": 0.7878787878787878,
+          "mrr_at_10": 0.6997354497354498
+        },
+        "bn questions": {
+          "n": 20,
+          "hit_at_1": 0.6,
+          "hit_at_3": 0.8,
+          "hit_at_5": 0.9,
+          "mrr_at_10": 0.7342857142857142
+        },
+        "same-language": {
+          "n": 30,
+          "hit_at_1": 0.9,
+          "hit_at_3": 0.9666666666666667,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.94
+        },
+        "cross-lingual": {
+          "n": 23,
+          "hit_at_1": 0.21739130434782608,
+          "hit_at_3": 0.5217391304347826,
+          "hit_at_5": 0.6086956521739131,
+          "mrr_at_10": 0.41639061421670115
+        }
+      },
+      "median_latency_ms": 16.5,
+      "items": [
+        {
+          "id": "q01",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "When did the Padma Bridge open?"
+          ],
+          "latency_ms": 15.0
+        },
+        {
+          "id": "q02",
+          "rank": 2,
+          "top_source": "en_rnn_attention.txt",
+          "search_queries": [
+            "How long is the Padma Bridge?"
+          ],
+          "latency_ms": 15.0
+        },
+        {
+          "id": "q03",
+          "rank": 3,
+          "top_source": "en_bengal_tiger.md",
+          "search_queries": [
+            "Which company built the main structure of the Padma Bridge?"
+          ],
+          "latency_ms": 15.7
+        },
+        {
+          "id": "q04",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কোন দুটি প্রান্তকে যুক্ত করেছে?"
+          ],
+          "latency_ms": 15.9
+        },
+        {
+          "id": "q05",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতুর নিচের তলায় কী আছে?"
+          ],
+          "latency_ms": 21.0
+        },
+        {
+          "id": "q06",
+          "rank": 3,
+          "top_source": "en_rnn_attention.txt",
+          "search_queries": [
+            "How many districts does the Padma Bridge connect directly to Dhaka by road?"
+          ],
+          "latency_ms": 22.5
+        },
+        {
+          "id": "q07",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কার অর্থায়নে নির্মিত হয়?"
+          ],
+          "latency_ms": 18.2
+        },
+        {
+          "id": "q08",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "When was the rail link on the Padma Bridge inaugurated?"
+          ],
+          "latency_ms": 17.3
+        },
+        {
+          "id": "q09",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবস কবে ঘোষণা করা হয়?"
+          ],
+          "latency_ms": 18.5
+        },
+        {
+          "id": "q10",
+          "rank": 6,
+          "top_source": "en_bengal_tiger.md",
+          "search_queries": [
+            "Who were some of the people killed on 21 February 1952?"
+          ],
+          "latency_ms": 18.0
+        },
+        {
+          "id": "q11",
+          "rank": 7,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What triggered the Bengali Language Movement in 1948?"
+          ],
+          "latency_ms": 17.6
+        },
+        {
+          "id": "q12",
+          "rank": 9,
+          "top_source": "en_java_history.txt",
+          "search_queries": [
+            "Since which year has International Mother Language Day been observed worldwide?"
+          ],
+          "latency_ms": 18.7
+        },
+        {
+          "id": "q13",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "শহীদ মিনার কোথায় নির্মাণ করা হয়?"
+          ],
+          "latency_ms": 19.0
+        },
+        {
+          "id": "q14",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "বাংলা কবে পাকিস্তানের সংবিধানে রাষ্ট্রভাষার স্বীকৃতি পায়?"
+          ],
+          "latency_ms": 18.5
+        },
+        {
+          "id": "q15",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবসের উদ্দেশ্য কী?"
+          ],
+          "latency_ms": 17.6
+        },
+        {
+          "id": "q16",
+          "rank": 4,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What happened in Dhaka on 21 February 1952?"
+          ],
+          "latency_ms": 18.3
+        },
+        {
+          "id": "q17",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কবে নোবেল পুরস্কার পান?"
+          ],
+          "latency_ms": 18.0
+        },
+        {
+          "id": "q18",
+          "rank": 7,
+          "top_source": "en_bengal_tiger.md",
+          "search_queries": [
+            "Who wrote Bangladesh's national anthem?"
+          ],
+          "latency_ms": 15.4
+        },
+        {
+          "id": "q19",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "When was Rabindranath Tagore born?"
+          ],
+          "latency_ms": 15.2
+        },
+        {
+          "id": "q20",
+          "rank": null,
+          "top_source": "en_classic_ir.md",
+          "search_queries": [
+            "Which university did Tagore found, and in which year?"
+          ],
+          "latency_ms": 16.5
+        },
+        {
+          "id": "q21",
+          "rank": null,
+          "top_source": "en_word_embeddings.md",
+          "search_queries": [
+            "Why did Tagore give up his knighthood?"
+          ],
+          "latency_ms": 16.4
+        },
+        {
+          "id": "q22",
+          "rank": 5,
+          "top_source": "bn_nazrul.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথের লেখা কয়েকটি উপন্যাসের নাম কী?"
+          ],
+          "latency_ms": 16.5
+        },
+        {
+          "id": "q23",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কতগুলো গান রচনা করেছেন?"
+          ],
+          "latency_ms": 15.9
+        },
+        {
+          "id": "q24",
+          "rank": 9,
+          "top_source": "en_bengal_tiger.md",
+          "search_queries": [
+            "Which country's national anthem is Jana Gana Mana, and who wrote it?"
+          ],
+          "latency_ms": 17.1
+        },
+        {
+          "id": "q25",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ ঠাকুরের পিতার নাম কী?"
+          ],
+          "latency_ms": 16.9
+        },
+        {
+          "id": "q26",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who created Python?"
+          ],
+          "latency_ms": 15.4
+        },
+        {
+          "id": "q27",
+          "rank": 5,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "পাইথন প্রথম কবে প্রকাশিত হয়?"
+          ],
+          "latency_ms": 16.0
+        },
+        {
+          "id": "q28",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Where does the name Python come from?"
+          ],
+          "latency_ms": 15.8
+        },
+        {
+          "id": "q29",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When was Python 3.0 released?"
+          ],
+          "latency_ms": 13.4
+        },
+        {
+          "id": "q30",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When did Python 2 reach end of life?"
+          ],
+          "latency_ms": 13.5
+        },
+        {
+          "id": "q31",
+          "rank": 2,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who governs the Python language today?"
+          ],
+          "latency_ms": 13.5
+        },
+        {
+          "id": "q32",
+          "rank": 2,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "পাইথনের অফিশিয়াল স্টাইল গাইড কোনটি?"
+          ],
+          "latency_ms": 15.7
+        },
+        {
+          "id": "q33",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What features did Python 2.0 add?"
+          ],
+          "latency_ms": 14.8
+        },
+        {
+          "id": "q34",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What is reciprocal rank fusion?"
+          ],
+          "latency_ms": 17.5
+        },
+        {
+          "id": "q35",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Who introduced the term retrieval-augmented generation?"
+          ],
+          "latency_ms": 19.2
+        },
+        {
+          "id": "q36",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What value is k usually set to in RRF?"
+          ],
+          "latency_ms": 19.4
+        },
+        {
+          "id": "q37",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "BM25 কী ধরনের পদ্ধতি এবং এটি কোন ক্ষেত্রে ভালো কাজ করে?"
+          ],
+          "latency_ms": 19.4
+        },
+        {
+          "id": "q38",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Why is overlap used between neighbouring chunks?"
+          ],
+          "latency_ms": 17.4
+        },
+        {
+          "id": "q39",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What does a cross-encoder reranker do?"
+          ],
+          "latency_ms": 17.2
+        },
+        {
+          "id": "q40",
+          "rank": 2,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Which metrics are commonly used to measure retrieval quality in RAG systems?"
+          ],
+          "latency_ms": 17.5
+        },
+        {
+          "id": "q41",
+          "rank": 2,
+          "top_source": "bn_liberation_war.md",
+          "search_queries": [
+            "ডেন্স রিট্রিভাল কীভাবে কাজ করে?"
+          ],
+          "latency_ms": 14.2
+        },
+        {
+          "id": "q42",
+          "rank": 2,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "সুন্দরবনের কত অংশ বাংলাদেশে?"
+          ],
+          "latency_ms": 13.5
+        },
+        {
+          "id": "q43",
+          "rank": 2,
+          "top_source": "bn_dhaka.md",
+          "search_queries": [
+            "সুন্দরবনে কোন বাঘ পাওয়া যায়?"
+          ],
+          "latency_ms": 14.2
+        },
+        {
+          "id": "q44",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "When was the Sundarbans Reserve Forest inscribed as a UNESCO World Heritage Site?"
+          ],
+          "latency_ms": 15.5
+        },
+        {
+          "id": "q45",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "Which rivers form the delta where the Sundarbans lies?"
+          ],
+          "latency_ms": 15.8
+        },
+        {
+          "id": "q46",
+          "rank": 7,
+          "top_source": "bn_liberation_war.md",
+          "search_queries": [
+            "সুন্দরবনের নাম কোথা থেকে এসেছে বলে ধারণা করা হয়?"
+          ],
+          "latency_ms": 16.3
+        },
+        {
+          "id": "q47",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "What threatens the Sundarbans ecosystem?"
+          ],
+          "latency_ms": 14.4
+        },
+        {
+          "id": "q48",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "How large is the Sundarbans?"
+          ],
+          "latency_ms": 14.9
+        },
+        {
+          "id": "q49",
+          "rank": 7,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "ট্রান্সফরমার মডেল কোন পেপারে প্রথম প্রস্তাব করা হয়?"
+          ],
+          "latency_ms": 16.9
+        },
+        {
+          "id": "q50",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "How many dimensions do multilingual-e5-small vectors have?"
+          ],
+          "latency_ms": 17.3
+        },
+        {
+          "id": "q51",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "What prefixes do E5 models expect on queries and documents?"
+          ],
+          "latency_ms": 17.9
+        },
+        {
+          "id": "q52",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "BERT কীভাবে প্রি-ট্রেইন করা হয়?"
+          ],
+          "latency_ms": 17.3
+        },
+        {
+          "id": "q53",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "Who proposed Sentence-BERT?"
+          ],
+          "latency_ms": 15.9
+        }
+      ]
+    },
+    {
+      "config": {
+        "name": "Dense + rerank",
+        "mode": "dense",
+        "rerank": true,
+        "rewrite": false
+      },
+      "overall": {
+        "n": 53,
+        "hit_at_1": 0.9622641509433962,
+        "hit_at_3": 1.0,
+        "hit_at_5": 1.0,
+        "mrr_at_10": 0.9811320754716981
+      },
+      "groups": {
+        "en questions": {
+          "n": 33,
+          "hit_at_1": 0.9696969696969697,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.9848484848484849
+        },
+        "bn questions": {
+          "n": 20,
+          "hit_at_1": 0.95,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.975
+        },
+        "same-language": {
+          "n": 30,
+          "hit_at_1": 0.9666666666666667,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.9833333333333333
+        },
+        "cross-lingual": {
+          "n": 23,
+          "hit_at_1": 0.9565217391304348,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.9782608695652174
+        }
+      },
+      "median_latency_ms": 909.4,
+      "items": [
+        {
+          "id": "q01",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "When did the Padma Bridge open?"
+          ],
+          "latency_ms": 940.8
+        },
+        {
+          "id": "q02",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "How long is the Padma Bridge?"
+          ],
+          "latency_ms": 877.6
+        },
+        {
+          "id": "q03",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "Which company built the main structure of the Padma Bridge?"
+          ],
+          "latency_ms": 927.9
+        },
+        {
+          "id": "q04",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কোন দুটি প্রান্তকে যুক্ত করেছে?"
+          ],
+          "latency_ms": 895.6
+        },
+        {
+          "id": "q05",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতুর নিচের তলায় কী আছে?"
+          ],
+          "latency_ms": 914.3
+        },
+        {
+          "id": "q06",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "How many districts does the Padma Bridge connect directly to Dhaka by road?"
+          ],
+          "latency_ms": 905.2
+        },
+        {
+          "id": "q07",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কার অর্থায়নে নির্মিত হয়?"
+          ],
+          "latency_ms": 914.2
+        },
+        {
+          "id": "q08",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "When was the rail link on the Padma Bridge inaugurated?"
+          ],
+          "latency_ms": 912.8
+        },
+        {
+          "id": "q09",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবস কবে ঘোষণা করা হয়?"
+          ],
+          "latency_ms": 906.6
+        },
+        {
+          "id": "q10",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "Who were some of the people killed on 21 February 1952?"
+          ],
+          "latency_ms": 938.3
+        },
+        {
+          "id": "q11",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "What triggered the Bengali Language Movement in 1948?"
+          ],
+          "latency_ms": 909.4
+        },
+        {
+          "id": "q12",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "Since which year has International Mother Language Day been observed worldwide?"
+          ],
+          "latency_ms": 786.6
+        },
+        {
+          "id": "q13",
+          "rank": 2,
+          "top_source": "bn_jamuna_bridge.md",
+          "search_queries": [
+            "শহীদ মিনার কোথায় নির্মাণ করা হয়?"
+          ],
+          "latency_ms": 895.3
+        },
+        {
+          "id": "q14",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "বাংলা কবে পাকিস্তানের সংবিধানে রাষ্ট্রভাষার স্বীকৃতি পায়?"
+          ],
+          "latency_ms": 955.0
+        },
+        {
+          "id": "q15",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবসের উদ্দেশ্য কী?"
+          ],
+          "latency_ms": 898.3
+        },
+        {
+          "id": "q16",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "What happened in Dhaka on 21 February 1952?"
+          ],
+          "latency_ms": 933.8
+        },
+        {
+          "id": "q17",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কবে নোবেল পুরস্কার পান?"
+          ],
+          "latency_ms": 961.2
+        },
+        {
+          "id": "q18",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "Who wrote Bangladesh's national anthem?"
+          ],
+          "latency_ms": 1009.6
+        },
+        {
+          "id": "q19",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "When was Rabindranath Tagore born?"
+          ],
+          "latency_ms": 937.1
+        },
+        {
+          "id": "q20",
+          "rank": 2,
+          "top_source": "bn_dhaka.md",
+          "search_queries": [
+            "Which university did Tagore found, and in which year?"
+          ],
+          "latency_ms": 1067.3
+        },
+        {
+          "id": "q21",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "Why did Tagore give up his knighthood?"
+          ],
+          "latency_ms": 923.2
+        },
+        {
+          "id": "q22",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথের লেখা কয়েকটি উপন্যাসের নাম কী?"
+          ],
+          "latency_ms": 920.8
+        },
+        {
+          "id": "q23",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কতগুলো গান রচনা করেছেন?"
+          ],
+          "latency_ms": 916.1
+        },
+        {
+          "id": "q24",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "Which country's national anthem is Jana Gana Mana, and who wrote it?"
+          ],
+          "latency_ms": 938.3
+        },
+        {
+          "id": "q25",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ ঠাকুরের পিতার নাম কী?"
+          ],
+          "latency_ms": 923.9
+        },
+        {
+          "id": "q26",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who created Python?"
+          ],
+          "latency_ms": 891.9
+        },
+        {
+          "id": "q27",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "পাইথন প্রথম কবে প্রকাশিত হয়?"
+          ],
+          "latency_ms": 898.5
+        },
+        {
+          "id": "q28",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Where does the name Python come from?"
+          ],
+          "latency_ms": 925.1
+        },
+        {
+          "id": "q29",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When was Python 3.0 released?"
+          ],
+          "latency_ms": 800.0
+        },
+        {
+          "id": "q30",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When did Python 2 reach end of life?"
+          ],
+          "latency_ms": 903.4
+        },
+        {
+          "id": "q31",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who governs the Python language today?"
+          ],
+          "latency_ms": 757.9
+        },
+        {
+          "id": "q32",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "পাইথনের অফিশিয়াল স্টাইল গাইড কোনটি?"
+          ],
+          "latency_ms": 895.9
+        },
+        {
+          "id": "q33",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What features did Python 2.0 add?"
+          ],
+          "latency_ms": 750.5
+        },
+        {
+          "id": "q34",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What is reciprocal rank fusion?"
+          ],
+          "latency_ms": 745.9
+        },
+        {
+          "id": "q35",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Who introduced the term retrieval-augmented generation?"
+          ],
+          "latency_ms": 934.6
+        },
+        {
+          "id": "q36",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What value is k usually set to in RRF?"
+          ],
+          "latency_ms": 929.7
+        },
+        {
+          "id": "q37",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "BM25 কী ধরনের পদ্ধতি এবং এটি কোন ক্ষেত্রে ভালো কাজ করে?"
+          ],
+          "latency_ms": 892.1
+        },
+        {
+          "id": "q38",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Why is overlap used between neighbouring chunks?"
+          ],
+          "latency_ms": 832.6
+        },
+        {
+          "id": "q39",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What does a cross-encoder reranker do?"
+          ],
+          "latency_ms": 937.4
+        },
+        {
+          "id": "q40",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Which metrics are commonly used to measure retrieval quality in RAG systems?"
+          ],
+          "latency_ms": 822.6
+        },
+        {
+          "id": "q41",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "ডেন্স রিট্রিভাল কীভাবে কাজ করে?"
+          ],
+          "latency_ms": 907.2
+        },
+        {
+          "id": "q42",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনের কত অংশ বাংলাদেশে?"
+          ],
+          "latency_ms": 877.8
+        },
+        {
+          "id": "q43",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনে কোন বাঘ পাওয়া যায়?"
+          ],
+          "latency_ms": 906.7
+        },
+        {
+          "id": "q44",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "When was the Sundarbans Reserve Forest inscribed as a UNESCO World Heritage Site?"
+          ],
+          "latency_ms": 977.4
+        },
+        {
+          "id": "q45",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "Which rivers form the delta where the Sundarbans lies?"
+          ],
+          "latency_ms": 905.4
+        },
+        {
+          "id": "q46",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনের নাম কোথা থেকে এসেছে বলে ধারণা করা হয়?"
+          ],
+          "latency_ms": 901.4
+        },
+        {
+          "id": "q47",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "What threatens the Sundarbans ecosystem?"
+          ],
+          "latency_ms": 990.5
+        },
+        {
+          "id": "q48",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "How large is the Sundarbans?"
+          ],
+          "latency_ms": 912.0
+        },
+        {
+          "id": "q49",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "ট্রান্সফরমার মডেল কোন পেপারে প্রথম প্রস্তাব করা হয়?"
+          ],
+          "latency_ms": 915.3
+        },
+        {
+          "id": "q50",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "How many dimensions do multilingual-e5-small vectors have?"
+          ],
+          "latency_ms": 804.4
+        },
+        {
+          "id": "q51",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "What prefixes do E5 models expect on queries and documents?"
+          ],
+          "latency_ms": 792.1
+        },
+        {
+          "id": "q52",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "BERT কীভাবে প্রি-ট্রেইন করা হয়?"
+          ],
+          "latency_ms": 927.5
+        },
+        {
+          "id": "q53",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "Who proposed Sentence-BERT?"
+          ],
+          "latency_ms": 903.8
+        }
+      ]
+    },
+    {
+      "config": {
+        "name": "Hybrid + rerank",
+        "mode": "hybrid",
+        "rerank": true,
+        "rewrite": false
+      },
+      "overall": {
+        "n": 53,
+        "hit_at_1": 0.9622641509433962,
+        "hit_at_3": 1.0,
+        "hit_at_5": 1.0,
+        "mrr_at_10": 0.9811320754716981
+      },
+      "groups": {
+        "en questions": {
+          "n": 33,
+          "hit_at_1": 0.9696969696969697,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.9848484848484849
+        },
+        "bn questions": {
+          "n": 20,
+          "hit_at_1": 0.95,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.975
+        },
+        "same-language": {
+          "n": 30,
+          "hit_at_1": 0.9666666666666667,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.9833333333333333
+        },
+        "cross-lingual": {
+          "n": 23,
+          "hit_at_1": 0.9565217391304348,
+          "hit_at_3": 1.0,
+          "hit_at_5": 1.0,
+          "mrr_at_10": 0.9782608695652174
+        }
+      },
+      "median_latency_ms": 915.3,
+      "items": [
+        {
+          "id": "q01",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "When did the Padma Bridge open?"
+          ],
+          "latency_ms": 893.5
+        },
+        {
+          "id": "q02",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "How long is the Padma Bridge?"
+          ],
+          "latency_ms": 873.2
+        },
+        {
+          "id": "q03",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "Which company built the main structure of the Padma Bridge?"
+          ],
+          "latency_ms": 920.8
+        },
+        {
+          "id": "q04",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কোন দুটি প্রান্তকে যুক্ত করেছে?"
+          ],
+          "latency_ms": 915.8
+        },
+        {
+          "id": "q05",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতুর নিচের তলায় কী আছে?"
+          ],
+          "latency_ms": 915.3
+        },
+        {
+          "id": "q06",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "How many districts does the Padma Bridge connect directly to Dhaka by road?"
+          ],
+          "latency_ms": 901.5
+        },
+        {
+          "id": "q07",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "পদ্মা সেতু কার অর্থায়নে নির্মিত হয়?"
+          ],
+          "latency_ms": 919.1
+        },
+        {
+          "id": "q08",
+          "rank": 1,
+          "top_source": "bn_padma_bridge.md",
+          "search_queries": [
+            "When was the rail link on the Padma Bridge inaugurated?"
+          ],
+          "latency_ms": 928.1
+        },
+        {
+          "id": "q09",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবস কবে ঘোষণা করা হয়?"
+          ],
+          "latency_ms": 908.4
+        },
+        {
+          "id": "q10",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "Who were some of the people killed on 21 February 1952?"
+          ],
+          "latency_ms": 942.5
+        },
+        {
+          "id": "q11",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "What triggered the Bengali Language Movement in 1948?"
+          ],
+          "latency_ms": 909.5
+        },
+        {
+          "id": "q12",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "Since which year has International Mother Language Day been observed worldwide?"
+          ],
+          "latency_ms": 795.7
+        },
+        {
+          "id": "q13",
+          "rank": 2,
+          "top_source": "bn_jamuna_bridge.md",
+          "search_queries": [
+            "শহীদ মিনার কোথায় নির্মাণ করা হয়?"
+          ],
+          "latency_ms": 919.4
+        },
+        {
+          "id": "q14",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "বাংলা কবে পাকিস্তানের সংবিধানে রাষ্ট্রভাষার স্বীকৃতি পায়?"
+          ],
+          "latency_ms": 950.6
+        },
+        {
+          "id": "q15",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "আন্তর্জাতিক মাতৃভাষা দিবসের উদ্দেশ্য কী?"
+          ],
+          "latency_ms": 919.4
+        },
+        {
+          "id": "q16",
+          "rank": 1,
+          "top_source": "bn_language_movement.md",
+          "search_queries": [
+            "What happened in Dhaka on 21 February 1952?"
+          ],
+          "latency_ms": 921.8
+        },
+        {
+          "id": "q17",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কবে নোবেল পুরস্কার পান?"
+          ],
+          "latency_ms": 943.4
+        },
+        {
+          "id": "q18",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "Who wrote Bangladesh's national anthem?"
+          ],
+          "latency_ms": 926.6
+        },
+        {
+          "id": "q19",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "When was Rabindranath Tagore born?"
+          ],
+          "latency_ms": 914.6
+        },
+        {
+          "id": "q20",
+          "rank": 2,
+          "top_source": "bn_dhaka.md",
+          "search_queries": [
+            "Which university did Tagore found, and in which year?"
+          ],
+          "latency_ms": 939.0
+        },
+        {
+          "id": "q21",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "Why did Tagore give up his knighthood?"
+          ],
+          "latency_ms": 924.3
+        },
+        {
+          "id": "q22",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথের লেখা কয়েকটি উপন্যাসের নাম কী?"
+          ],
+          "latency_ms": 935.8
+        },
+        {
+          "id": "q23",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ কতগুলো গান রচনা করেছেন?"
+          ],
+          "latency_ms": 912.4
+        },
+        {
+          "id": "q24",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "Which country's national anthem is Jana Gana Mana, and who wrote it?"
+          ],
+          "latency_ms": 949.7
+        },
+        {
+          "id": "q25",
+          "rank": 1,
+          "top_source": "bn_rabindranath.txt",
+          "search_queries": [
+            "রবীন্দ্রনাথ ঠাকুরের পিতার নাম কী?"
+          ],
+          "latency_ms": 921.4
+        },
+        {
+          "id": "q26",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who created Python?"
+          ],
+          "latency_ms": 896.3
+        },
+        {
+          "id": "q27",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "পাইথন প্রথম কবে প্রকাশিত হয়?"
+          ],
+          "latency_ms": 900.9
+        },
+        {
+          "id": "q28",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Where does the name Python come from?"
+          ],
+          "latency_ms": 908.6
+        },
+        {
+          "id": "q29",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When was Python 3.0 released?"
+          ],
+          "latency_ms": 760.0
+        },
+        {
+          "id": "q30",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "When did Python 2 reach end of life?"
+          ],
+          "latency_ms": 915.3
+        },
+        {
+          "id": "q31",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "Who governs the Python language today?"
+          ],
+          "latency_ms": 766.5
+        },
+        {
+          "id": "q32",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "পাইথনের অফিশিয়াল স্টাইল গাইড কোনটি?"
+          ],
+          "latency_ms": 929.7
+        },
+        {
+          "id": "q33",
+          "rank": 1,
+          "top_source": "en_python_history.pdf",
+          "search_queries": [
+            "What features did Python 2.0 add?"
+          ],
+          "latency_ms": 758.4
+        },
+        {
+          "id": "q34",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What is reciprocal rank fusion?"
+          ],
+          "latency_ms": 759.5
+        },
+        {
+          "id": "q35",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Who introduced the term retrieval-augmented generation?"
+          ],
+          "latency_ms": 927.6
+        },
+        {
+          "id": "q36",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What value is k usually set to in RRF?"
+          ],
+          "latency_ms": 915.2
+        },
+        {
+          "id": "q37",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "BM25 কী ধরনের পদ্ধতি এবং এটি কোন ক্ষেত্রে ভালো কাজ করে?"
+          ],
+          "latency_ms": 910.0
+        },
+        {
+          "id": "q38",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Why is overlap used between neighbouring chunks?"
+          ],
+          "latency_ms": 774.0
+        },
+        {
+          "id": "q39",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "What does a cross-encoder reranker do?"
+          ],
+          "latency_ms": 930.7
+        },
+        {
+          "id": "q40",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "Which metrics are commonly used to measure retrieval quality in RAG systems?"
+          ],
+          "latency_ms": 808.3
+        },
+        {
+          "id": "q41",
+          "rank": 1,
+          "top_source": "en_rag_overview.md",
+          "search_queries": [
+            "ডেন্স রিট্রিভাল কীভাবে কাজ করে?"
+          ],
+          "latency_ms": 917.1
+        },
+        {
+          "id": "q42",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনের কত অংশ বাংলাদেশে?"
+          ],
+          "latency_ms": 891.4
+        },
+        {
+          "id": "q43",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনে কোন বাঘ পাওয়া যায়?"
+          ],
+          "latency_ms": 896.2
+        },
+        {
+          "id": "q44",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "When was the Sundarbans Reserve Forest inscribed as a UNESCO World Heritage Site?"
+          ],
+          "latency_ms": 973.4
+        },
+        {
+          "id": "q45",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "Which rivers form the delta where the Sundarbans lies?"
+          ],
+          "latency_ms": 908.6
+        },
+        {
+          "id": "q46",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "সুন্দরবনের নাম কোথা থেকে এসেছে বলে ধারণা করা হয়?"
+          ],
+          "latency_ms": 919.4
+        },
+        {
+          "id": "q47",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "What threatens the Sundarbans ecosystem?"
+          ],
+          "latency_ms": 927.2
+        },
+        {
+          "id": "q48",
+          "rank": 1,
+          "top_source": "en_sundarbans.md",
+          "search_queries": [
+            "How large is the Sundarbans?"
+          ],
+          "latency_ms": 916.3
+        },
+        {
+          "id": "q49",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "ট্রান্সফরমার মডেল কোন পেপারে প্রথম প্রস্তাব করা হয়?"
+          ],
+          "latency_ms": 940.4
+        },
+        {
+          "id": "q50",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "How many dimensions do multilingual-e5-small vectors have?"
+          ],
+          "latency_ms": 823.7
+        },
+        {
+          "id": "q51",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "What prefixes do E5 models expect on queries and documents?"
+          ],
+          "latency_ms": 788.7
+        },
+        {
+          "id": "q52",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "BERT কীভাবে প্রি-ট্রেইন করা হয়?"
+          ],
+          "latency_ms": 903.3
+        },
+        {
+          "id": "q53",
+          "rank": 1,
+          "top_source": "en_transformers.txt",
+          "search_queries": [
+            "Who proposed Sentence-BERT?"
+          ],
+          "latency_ms": 922.0
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    "BM25 + rewrite: needs an LLM",
+    "Hybrid + rewrite: needs an LLM",
+    "Hybrid + rerank + rewrite: needs an LLM"
+  ],
+  "generation": []
+}
