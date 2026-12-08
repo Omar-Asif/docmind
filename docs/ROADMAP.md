@@ -27,12 +27,14 @@
 - [x] Config flags + per-query overrides + tests for each; per-stage latency in `timings_ms`, numbers in PROGRESS
 - [x] `DOCMIND_LLM_BASE_URL` for any OpenAI-compatible server
 
-## Phase 3: Evaluation harness
-- [ ] Golden Q&A set (~50, mixed bn/en, incl. cross-lingual) in `data/eval/`
-- [ ] Retrieval metrics: hit@k, MRR
-- [ ] Generation metrics: faithfulness, answer relevance (LLM-as-judge with fixed prompts)
-- [ ] Ablation table: BM25 vs dense vs hybrid vs +rerank (± query rewrite) → `docs/RESULTS.md`
-- [ ] `scripts/run_eval.py` + CI smoke eval on a tiny subset
+## Phase 3: Evaluation harness ✅ (LLM-judged numbers pending a key)
+- [x] Golden Q&A set: 53 questions (33 en / 20 bn, 23 cross-lingual) with evidence spans + reference answers, `data/eval/golden.jsonl`, validated by tests
+- [x] 10 hard-negative distractor docs (eval-only) so reranking can't trivially re-score the whole corpus
+- [x] Retrieval metrics: chunk-level hit@1/3/5, MRR@10, by language and cross-lingual
+- [x] Generation metrics: LLM-judge faithfulness, answer relevance, correctness vs reference; same-language rate; grounding/judge agreement
+- [x] Ablation: BM25 / dense / hybrid / dense+rerank / hybrid+rerank → `docs/RESULTS.md` (± query rewrite: implemented, rows pending an LLM)
+- [x] `scripts/run_eval.py` (cached, throttled, resumable) + CI smoke eval with hit@1 gates
+- [ ] Run the LLM-judged eval with a real LLM (Gemini) and write the answer-quality findings
 
 ## Phase 4: Agent
 - [ ] Tool-using agent step: calculator, doc search, web search

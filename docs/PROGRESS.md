@@ -1,11 +1,53 @@
 # Progress
 
 ## Current status
-- **Phase:** 0, 1 and 2 complete and green (ruff, mypy strict, 100 tests incl. 23 slow real-model tests).
-- **Next step:** Phase 3, task 1: build the golden Q&A set in `data/eval/golden.jsonl` (~50 items, mixed bn/en, at least 15 cross-lingual). Each item records the question, the expected source(s) and chunk text span, and a reference answer. Then write `src/docmind/eval/` metrics (hit@k, MRR) and the ablation runner (BM25 / dense / hybrid / hybrid+rerank, ± rewrite), and write results to `docs/RESULTS.md`. Fold the 10 queries from `tests/test_model_quality.py` into the golden set.
+- **Phase:** 0–3 complete and green (ruff, mypy strict, 163 fast tests + 20 slow real-model tests; CI runs a smoke eval). **One Phase 3 item is blocked:** the LLM-judged numbers (faithfulness, relevance, correctness) and the three query-rewrite retrieval rows. The harness is built and tested end to end against a stub LLM, but there is no real LLM key yet (`.env` has `DOCMIND_LLM_PROVIDER=none`).
+- **Next step:**
+  1. Put a Gemini key in `.env` (`DOCMIND_LLM_PROVIDER=gemini`, `DOCMIND_LLM_API_KEY=...`).
+  2. Check which models the key can use (`GET https://generativelanguage.googleapis.com/v1beta/openai/models`). Set `DOCMIND_LLM_MODEL` if `gemini-2.0-flash` is retired.
+  3. Run `uv run python scripts/run_eval.py --gen-rewrite`. That is about 270 LLM calls at 4.5 s spacing (~20 min). If the free daily quota runs out, rerun the same command later; the cache resumes.
+  4. Write the answer-quality findings in the Findings block of `docs/RESULTS.md`. Decide whether query rewriting should be on by default. Commit.
+  5. Then start Phase 4 (agent + memory).
 - **Remote:** https://github.com/Omar-Asif/docmind (`origin`, branch `main`).
 
 ## Log
+
+### 2026-12-09: Phase 3 (evaluation harness)
+Done:
+- **Golden set** `data/eval/golden.jsonl`: 53 questions (33 en / 20 bn, 23 cross-lingual) over all 7 sample docs. Each item has the source document, an exact **evidence span** and a reference answer in the question's language. The 10 regression queries are tagged `smoke`. `tests/test_golden.py` validates every item against the real chunking: span inside a chunk, language labels, cross-lingual flag.
+- **Hard-negative distractors** `data/eval/distractors/` (eval-only, 10 docs: Jamuna bridge, Liberation War, Nazrul, Dhaka, Java, classic IR, word embeddings, Bengal tiger, mangroves, RNN attention). They are topically close to golden answers but a test guarantees none contains an evidence span. Eval corpus: 17 docs / 28 chunks.
+- **Metrics** (`eval/metrics.py`, `eval/retrieval.py`): chunk-level relevance (expected source + evidence span inside the chunk); hit@1/3/5 and MRR@10, overall and by en / bn / same-language / cross-lingual.
+- **Ablation configs:** BM25, Dense, Hybrid, Dense + rerank, Hybrid + rerank, plus three rewrite variants (need an LLM). `DocMindService.search()` was split out of `query()` so retrieval is scored without generating answers.
+- **LLM judge** (`eval/judge.py`, fixed prompts, temperature 0):
+  - Claim-level **faithfulness**.
+  - 1–5 **answer relevance** and **correctness** against the reference answer.
+  - Two checks without an LLM: **same-language** rate, and **grounding/judge agreement** between the Phase 2 cross-encoder check and the judge.
+  - Judge parse failures are recorded per item, not fatal.
+- **Runner** `scripts/run_eval.py` writes `docs/RESULTS.md` (tables regenerated; a hand-written Findings block is preserved) and `data/eval/results.json`. LLM calls go through an on-disk cache (`data/eval/llm_cache.jsonl`, git-ignored) and one shared throttle, so free-tier runs resume after quota errors.
+- **LLM client:** retries 429 / 5xx / network errors (Retry-After, else exponential backoff; `DOCMIND_LLM_MAX_RETRIES`). `build_llm(temperature=...)` for the judge.
+- **CI `eval-smoke` job:** 10 smoke questions through the real E5 + cross-encoder (HF cache), gates `Hybrid + rerank` hit@1 ≥ 0.9 and `Dense (E5)` ≥ 0.8, report in the job summary. About 40 s locally.
+
+Results (retrieval, full set; details and analysis in `docs/RESULTS.md`):
+
+| Config | hit@1 | cross-lingual hit@1 | MRR@10 |
+|---|---|---|---|
+| BM25 | 50.9% | 0.0% | 0.542 |
+| Dense (E5) | 83.0% | 69.6% | 0.874 |
+| Hybrid (RRF) | 60.4% | 21.7% | 0.713 |
+| Dense + rerank | 96.2% | 95.7% | 0.981 |
+| Hybrid + rerank | 96.2% | 95.7% | 0.981 |
+
+Decisions (and why):
+- **Chunk-level relevance with evidence spans**, not document-level. A document-level hit can still hand the LLM a chunk without the answer.
+- **Distractors added after the first run.** With 15 chunks and a 20-candidate rerank pool, the reranker re-scored the *whole corpus*, so the first run (rerank 100%) could not separate first-stage retrievers. Distractors stay eval-only so the demo corpus and its tests stay simple.
+- **Added Dense + rerank** to test whether hybrid still matters once reranking runs. It ties exactly at this scale.
+- **Defaults kept** (hybrid + rerank): it is tied for best. Without reranking, `dense` is clearly better than `hybrid`; that is recorded as a finding instead of changing defaults mid-phase.
+- **Generation is judged for the shipped default only**; `--gen-rewrite` adds the rewrite pipeline. This keeps a full run within a free daily quota (~160 calls without it, ~270 with it).
+- **Judge = generator model by default** (`--judge-model` to change). Self-preference bias is a known limitation; a stronger or different judge is one flag away.
+
+Bugs found:
+- An unfilled `DOCMIND_LLM_API_KEY=` line produced an illegal `Bearer ` header instead of the extractive fallback. Fixed: an empty key now means no LLM.
+- The first eval design was saturated (see Distractors above).
 
 ### 2026-12-08: Phase 2 (retrieval quality)
 Done:
@@ -56,9 +98,11 @@ Decisions (and why):
 - On Windows the HF cache warns about symlinks (harmless; set `HF_HUB_DISABLE_SYMLINKS_WARNING=1`).
 
 ## Known issues
+- **LLM-judged eval results are pending** (no key). See Current status for the exact steps.
+- **The eval corpus is small** (17 docs / 28 chunks): absolute scores are optimistic and one question is 1.9 points. Compare configs, not absolutes. Growing it (more docs, more questions, unanswerable questions) is a natural next step.
 - **No real LLM provider has been called yet** (no API key). The client is unit-tested with a mock transport and was run end to end against a local stub server. Default model names (`llama-3.1-8b-instant`, `gpt-4o-mini`, `gemini-2.0-flash`) may be retired by the provider; override them with `DOCMIND_LLM_MODEL`.
 - **Grounding measures relevance, not entailment.** An on-topic sentence with a wrong detail ("Python 3.0 was released in 2015 by Microsoft" cited to the Python passage) passes. Grounding also checks faithfulness to the *cited* passage, not whether the answer addresses the question. Phase 3's LLM-judge faithfulness and answer-relevance metrics cover both.
-- **Reranking costs ~0.7 s per query on CPU** for 20 candidates at max_length 512. Options if it matters: fewer candidates, shorter max_length, ONNX backend (`CrossEncoder(backend="onnx")`), or GPU.
+- **Reranking costs ~0.7–0.9 s per query on CPU** for 20 candidates at max_length 512 (0.9 s median in the Phase 3 eval). Options if it matters: fewer candidates, shorter max_length, ONNX backend (`CrossEncoder(backend="onnx")`), or GPU.
 - The first query after a cold start downloads/loads two models (~0.5 GB; ~50 s on first download). Use `--build-arg PRELOAD_MODEL=1` to bake them into the Docker image.
 - Query rewriting's benefit is unmeasured (Phase 3).
 - BM25 index is rebuilt on every ingest (O(N)); fine for small corpora.
