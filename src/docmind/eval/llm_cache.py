@@ -46,29 +46,43 @@ class CachingLLM:
         return reply
 
 
-class ThrottledLLM:
-    """Spaces out calls to stay under a requests-per-minute limit."""
+class Throttle:
+    """Minimum spacing between requests; share one instance across clients that hit the
+    same rate-limited API (e.g. the generator and the judge)."""
 
     def __init__(
         self,
-        llm: LLMClient,
         min_interval_s: float,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
     ):
-        self.model = llm.model
-        self._llm = llm
-        self._min_interval_s = min_interval_s
+        self.min_interval_s = min_interval_s
         self._clock = clock
         self._sleep = sleep
         self._last: float | None = None
 
-    def generate(self, messages: list[Message]) -> str:
+    def wait(self) -> None:
         if self._last is not None:
-            wait = self._min_interval_s - (self._clock() - self._last)
-            if wait > 0:
-                self._sleep(wait)
+            remaining = self.min_interval_s - (self._clock() - self._last)
+            if remaining > 0:
+                self._sleep(remaining)
+
+    def mark(self) -> None:
+        self._last = self._clock()
+
+
+class ThrottledLLM:
+    """Waits on a shared Throttle before each call (put it *inside* CachingLLM so cache
+    hits are not throttled)."""
+
+    def __init__(self, llm: LLMClient, throttle: Throttle):
+        self.model = llm.model
+        self._llm = llm
+        self._throttle = throttle
+
+    def generate(self, messages: list[Message]) -> str:
+        self._throttle.wait()
         try:
             return self._llm.generate(messages)
         finally:
-            self._last = self._clock()
+            self._throttle.mark()

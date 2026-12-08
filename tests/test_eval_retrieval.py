@@ -37,8 +37,10 @@ def test_first_relevant_rank() -> None:
 
 def test_configs_cover_the_ablation() -> None:
     names = [c.name for c in CONFIGS]
-    assert names[:4] == ["BM25", "Dense (E5)", "Hybrid (RRF)", "Hybrid + rerank"]
-    assert [c.name for c in CONFIGS if c.needs_llm] == names[4:]
+    assert names[:5] == [
+        "BM25", "Dense (E5)", "Hybrid (RRF)", "Dense + rerank", "Hybrid + rerank"
+    ]  # fmt: skip
+    assert [c.name for c in CONFIGS if c.needs_llm] == names[5:]
 
 
 def test_evaluate_retrieval_end_to_end(tmp_path: Path) -> None:
