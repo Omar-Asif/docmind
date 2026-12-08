@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     # Override the provider's endpoint, e.g. a local Ollama/vLLM/LM Studio OpenAI-compatible URL
     llm_base_url: str | None = None
     llm_timeout_s: float = 30.0
+    llm_max_retries: int = 3  # on 429 / 5xx / network errors, with backoff
     # Default for queries that don't set `rewrite`; needs an LLM. Off until Phase 3 measures it.
     query_rewrite: bool = False
 
