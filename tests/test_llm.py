@@ -49,8 +49,57 @@ def test_generator_uses_llm() -> None:
     assert len(llm.calls) == 1
 
 
-def _client(handler: httpx.MockTransport) -> OpenAICompatibleClient:
-    return OpenAICompatibleClient("https://example.test/v1", "key", "m", transport=handler)
+def _client(
+    handler: httpx.MockTransport, sleeps: list[float] | None = None
+) -> OpenAICompatibleClient:
+    record = sleeps if sleeps is not None else []
+    return OpenAICompatibleClient(
+        "https://example.test/v1", "key", "m", transport=handler, sleep=record.append
+    )
+
+
+OK = {"choices": [{"message": {"content": "fine"}}]}
+
+
+def _scripted(*responses: httpx.Response | Exception) -> httpx.MockTransport:
+    queue = list(responses)
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        nxt = queue.pop(0)
+        if isinstance(nxt, Exception):
+            raise nxt
+        return nxt
+
+    return httpx.MockTransport(handler)
+
+
+def test_retries_rate_limits_honouring_retry_after() -> None:
+    sleeps: list[float] = []
+    transport = _scripted(
+        httpx.Response(429, headers={"retry-after": "7"}),
+        httpx.Response(503),
+        httpx.ConnectTimeout("slow"),
+        httpx.Response(200, json=OK),
+    )
+    assert _client(transport, sleeps).generate([{"role": "user", "content": "x"}]) == "fine"
+    assert sleeps == [7.0, 4.0, 8.0]  # Retry-After, then backoff 2 * 2**attempt
+
+
+def test_gives_up_after_max_retries() -> None:
+    sleeps: list[float] = []
+    transport = _scripted(*[httpx.Response(429, text="quota")] * 4)
+    with pytest.raises(LLMError, match="HTTP 429: quota"):
+        _client(transport, sleeps).generate([{"role": "user", "content": "x"}])
+    assert len(sleeps) == 3
+
+
+def test_client_errors_are_not_retried() -> None:
+    sleeps: list[float] = []
+    with pytest.raises(LLMError, match="HTTP 400"):
+        _client(_scripted(httpx.Response(400, text="bad")), sleeps).generate(
+            [{"role": "user", "content": "x"}]
+        )
+    assert sleeps == []
 
 
 def test_openai_compatible_client_request_and_parse() -> None:
@@ -81,6 +130,11 @@ def test_openai_compatible_client_errors(response: httpx.Response) -> None:
 
 def test_build_llm_from_settings() -> None:
     assert build_llm(Settings(_env_file=None)) is None  # type: ignore[call-arg]
+    # an empty key (e.g. an unfilled .env line) means "no LLM", not an invalid header
+    assert (
+        build_llm(Settings(_env_file=None, llm_provider="gemini", llm_api_key=SecretStr(" ")))  # type: ignore[call-arg]
+        is None
+    )
     llm = build_llm(
         Settings(_env_file=None, llm_provider="groq", llm_api_key=SecretStr("k"))  # type: ignore[call-arg]
     )
