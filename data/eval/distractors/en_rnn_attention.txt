@@ -1,0 +1,7 @@
+Recurrent Networks and Attention
+
+Recurrent neural networks (RNNs) process a sequence one token at a time while carrying a hidden state forward. Training them on long sequences is hard because gradients tend to vanish or explode as they are propagated back through many steps.
+
+The long short-term memory (LSTM) network, introduced by Hochreiter and Schmidhuber in 1997, adds input, forget and output gates that control what the cell remembers. The gated recurrent unit (GRU), proposed by Cho and colleagues in 2014, is a simpler variant with fewer gates.
+
+Sequence-to-sequence models (Sutskever, Vinyals and Le, 2014) pair an encoder RNN with a decoder RNN for tasks such as machine translation. Bahdanau, Cho and Bengio (2014) added an attention mechanism that lets the decoder look back at all encoder states instead of a single fixed-size summary. Because RNNs read tokens sequentially, they are difficult to parallelise on GPUs.
