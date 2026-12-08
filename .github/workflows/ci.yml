@@ -24,6 +24,35 @@ jobs:
       - name: Test
         run: uv run pytest -m "not slow" --cov=docmind --cov-report=term-missing
 
+  eval-smoke:
+    # 10 golden questions through the real E5 + cross-encoder; fails if retrieval regresses.
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.11
+      - run: uv sync --frozen
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-${{ hashFiles('src/docmind/config.py') }}
+      - name: Smoke eval (retrieval only, no LLM)
+        run: >
+          uv run python scripts/run_eval.py --subset smoke --no-llm
+          --out eval-smoke.md --json-out eval-smoke.json
+          --min-hit1 "Hybrid + rerank=0.9" --min-hit1 "Dense (E5)=0.8"
+      - name: Publish results to the job summary
+        if: always()
+        run: cat eval-smoke.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-smoke
+          path: eval-smoke.*
+
   docker:
     runs-on: ubuntu-latest
     needs: test
