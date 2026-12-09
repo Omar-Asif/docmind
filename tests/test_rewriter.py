@@ -41,6 +41,11 @@ def test_rewriter_degrades_on_llm_error() -> None:
     assert QueryRewriter(FakeLLM(rewrite_reply=LLMError("down"))).rewrite(Q) == []
 
 
+def test_strict_rewriter_raises() -> None:
+    with pytest.raises(LLMError):
+        QueryRewriter(FakeLLM(rewrite_reply=LLMError("quota")), strict=True).rewrite(Q)
+
+
 def test_bangla_rewrite_lets_bm25_find_bangla_doc(tmp_path: Path) -> None:
     svc = make_service(tmp_path, llm=FakeLLM(rewrite_reply=REWRITE))
     for p in sorted(SAMPLE_DIR.iterdir()):
