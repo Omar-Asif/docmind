@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     rerank_model: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
     rerank_candidates: int = 20  # hybrid pool size handed to the reranker
 
+    agent_max_steps: int = 4  # tool-calling rounds before a forced final answer
+    agent_doc_top_k: int = 4  # passages per doc_search call
+    agent_web_search: bool = True  # Wikipedia search tool
+    chat_memory_turns: int = 6  # Q&A turns kept per session
+    chat_max_sessions: int = 1000  # least recently used sessions are evicted beyond this
+
     grounding: bool = True  # check LLM answers for uncited / unsupported claims
     grounding_min_support: float = 0.5  # sigmoid(cross-encoder logit); calibrated in PROGRESS
 
