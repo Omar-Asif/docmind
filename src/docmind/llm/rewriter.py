@@ -39,8 +39,12 @@ def parse_rewrites(raw: str, question: str, max_chars: int = 300) -> list[str]:
 
 
 class QueryRewriter:
-    def __init__(self, llm: LLMClient):
+    """`strict=False` (serving): LLM failures degrade to no rewrites. `strict=True` (evals):
+    failures raise, so a rate-limited run cannot silently measure "rewrite" without rewrites."""
+
+    def __init__(self, llm: LLMClient, strict: bool = False):
         self._llm = llm
+        self.strict = strict
 
     def rewrite(self, question: str) -> list[str]:
         messages: list[Message] = [
@@ -50,6 +54,8 @@ class QueryRewriter:
         try:
             raw = self._llm.generate(messages)
         except LLMError as e:
+            if self.strict:
+                raise
             log.warning("Query rewrite failed, using the original question only: %s", e)
             return []
         return parse_rewrites(raw, question)

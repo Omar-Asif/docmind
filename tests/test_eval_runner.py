@@ -13,6 +13,7 @@ from docmind.eval.report import (
     render,
 )
 from docmind.eval.runner import EvalRun, build_service, check_gates, run_eval
+from docmind.llm import LLMError
 from tests.conftest import SAMPLE_DIR, FakeLLM, FakeReranker
 from tests.test_eval_judge import JudgeLLM
 from tests.test_golden import DISTRACTOR_DIR, GOLDEN
@@ -65,6 +66,13 @@ def test_render_and_findings_roundtrip(offline_run: EvalRun, tmp_path: Path) -> 
     path.write_text(render(offline_run, SMOKE, "Reranking helps most on cross-lingual."), "utf-8")
     assert existing_findings(path) == "Reranking helps most on cross-lingual."
     assert md.count(FINDINGS_START) == md.count(FINDINGS_END) == 1
+
+
+def test_rewrite_failures_abort_the_run_instead_of_skewing_it() -> None:
+    llm = FakeLLM("Answer [1].", rewrite_reply=LLMError("quota exceeded"))
+    service = build_service([SAMPLE_DIR], HashingEmbedder(256), FakeReranker(), llm, SETTINGS)
+    with pytest.raises(LLMError, match="quota"):
+        run_eval(service, SMOKE, subset="smoke", embedder_name="hashing", judge=None)
 
 
 def test_gates(offline_run: EvalRun) -> None:

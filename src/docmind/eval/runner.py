@@ -95,6 +95,10 @@ def run_eval(
     generation_rewrite: bool = False,
 ) -> EvalRun:
     has_llm = service.generator.llm is not None
+    if service.rewriter is not None:
+        # A failed rewrite must abort the run (the LLM cache lets a rerun resume), not
+        # quietly turn a "+ rewrite" row into a plain retrieval row.
+        service.rewriter.strict = True
     retrieval: list[RetrievalReport] = []
     skipped: list[str] = []
     for config in configs:
