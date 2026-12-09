@@ -1,16 +1,55 @@
 # Progress
 
 ## Current status
-- **Phase:** 0–3 complete and green (ruff, mypy strict, 163 fast tests + 20 slow real-model tests; CI runs a smoke eval). **One Phase 3 item is blocked:** the LLM-judged numbers (faithfulness, relevance, correctness) and the three query-rewrite retrieval rows. The harness is built and tested end to end against a stub LLM, but there is no real LLM key yet (`.env` has `DOCMIND_LLM_PROVIDER=none`).
-- **Next step:**
-  1. Put a Gemini key in `.env` (`DOCMIND_LLM_PROVIDER=gemini`, `DOCMIND_LLM_API_KEY=...`).
-  2. Check which models the key can use (`GET https://generativelanguage.googleapis.com/v1beta/openai/models`). Set `DOCMIND_LLM_MODEL` if `gemini-2.0-flash` is retired.
-  3. Run `uv run python scripts/run_eval.py --gen-rewrite`. That is about 270 LLM calls at 4.5 s spacing (~20 min). If the free daily quota runs out, rerun the same command later; the cache resumes.
-  4. Write the answer-quality findings in the Findings block of `docs/RESULTS.md`. Decide whether query rewriting should be on by default. Commit.
-  5. Then start Phase 4 (agent + memory).
+- **Phase:** 0–4 complete and green (ruff, mypy strict, 221 fast tests + 20 slow real-model tests; CI runs a smoke eval). The Phase 4 agent is verified live on Gemini.
+- **Still blocked from Phase 3:** the LLM-judged numbers (faithfulness, relevance, correctness) and the three query-rewrite retrieval rows. A Gemini key is in `.env`, but **its free tier allows only 20 requests/day per model** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`), and a full run needs ~210–270 calls.
+- **Next step, either:**
+  - (a) Unblock the eval: enable billing on the Gemini key's Google project (a full run costs cents with `gemini-2.5-flash-lite` + `gemini-3.5-flash`), or add a Groq key (`DOCMIND_LLM_PROVIDER=groq`; much larger free daily limits). Then run `uv run python scripts/run_eval.py --gen-rewrite --judge-model <a different, stronger model>`, write the answer-quality findings in `docs/RESULTS.md`, and decide on rewrite-by-default.
+  - (b) Start Phase 5: a Streamlit or Next.js UI for `/chat` + `/ingest` with clickable citations, per-request latency/token/cost logging (`timings_ms` and agent `usage` already exist), deployment, demo GIF.
 - **Remote:** https://github.com/Omar-Asif/docmind (`origin`, branch `main`).
 
 ## Log
+
+### 2026-12-09: Phase 4 (agent + memory), and the Gemini eval attempt
+Done:
+- **Native tool calling** in the LLM client: `chat(messages, tools)` (OpenAI `tools` format) returns content, parsed tool calls, usage and the raw assistant message. The raw message is echoed back verbatim so provider fields (e.g. Gemini thought signatures) survive.
+- **Agent** (`src/docmind/agent/`) with three tools:
+  - `doc_search` (hybrid + rerank).
+  - `web_search` (Wikipedia API, bn or en edition chosen by the query's language).
+  - `calculator` (safe AST evaluation; Bangla digits, ×, ÷, ^).
+
+  All tool results share one `[n]` citation space. A step budget (4 rounds) ends in a forced no-tools final answer. Tool errors are returned to the model; LLM errors propagate (HTTP 502).
+- **Docs-first policy:** `web_search` is only offered after `doc_search` succeeded in the turn, and refused if called earlier.
+- **Grounding for agent answers:** the cross-encoder check runs over all cited sources. Claims citing calculator results are verified by matching the stated number (`agent/numeric.py`).
+- **Memory:** per-session window of the last 6 Q&A turns, LRU-bounded at 1000 sessions, with old `[n]` markers stripped. Follow-up resolution comes from the agent writing standalone `doc_search` queries.
+- **API:** `POST /chat` (`session_id` optional), `GET /chat/{id}`, `DELETE /chat/{id}`; 503 without an LLM; `/health` shows the agent model. `scripts/chat_demo.py` runs a scripted 4-turn conversation.
+- Tests: `ScriptedChatLLM` replays assistant turns and records requests, covering tool routing, the verbatim echo, error recovery, the step limit, gating, memory, numeric checks and the endpoints.
+
+Live run (`chat_demo.py`, `gemini-3.5-flash-lite`, after the fixes below):
+1. "When did the Padma Bridge open?": doc_search found the *Bangla* article, giving "25 June 2022 [1]". Grounded.
+2. "How long is it, in miles?": memory resolved "it"; doc_search + calculator gave "6.15 km ≈ 3.82 miles [1][5]". Grounded.
+3. A Bangla question about Tagore's Nobel year and how long ago: a correct Bangla answer (১৯১৩, ১১৩ বছর) using doc_search + calculator.
+4. "What is the capital of Japan?": the model tried web_search first and was refused; it then called doc_search, then web_search, giving "Tokyo [5]".
+
+Turns took 5–22 s: 2–4 LLM calls each, Gemini 503 retries, and ~1 s of reranking per doc_search.
+
+Bugs found live (the first run used `gemini-3.1-flash-lite`, before the fixes):
+- **The agent never searched the documents.** It answered from Wikipedia (4 searches) and said the Padma opening date was unknown, although the docs have it. Fixed structurally with docs-first gating; a prompt rule alone was not enough.
+- **Correct arithmetic was flagged as unsupported.** The cross-encoder scores relevance and a bare equation looks irrelevant. Fixed with numeric verification.
+
+Gemini eval attempt (Phase 3 LLM rows), with what it revealed:
+- `gemini-2.0-flash` is retired. The new Gemini default is `gemini-2.5-flash-lite`, picked after a live check: correct Bangla answer in 1.4 s. `gemini-2.5-pro` is unavailable to new users; `gemini-3.5-flash` intermittently returns 503.
+- **The free tier is 20 requests/day per model.** The run died after ~20 calls. Two harness bugs surfaced:
+  - (1) The serving rewriter swallows LLM errors, so 90 rate-limited rewrite calls silently turned the "+ rewrite" rows into plain retrieval rows. Evals now use a strict rewriter that aborts, and the cache resumes the run.
+  - (2) The client retried a 16-hour quota wait with 2/4/8 s backoff and truncated the error before the quota details. It now honours Google's `retryDelay` up to 60 s, otherwise fails fast with the quota id and limit in the message.
+- RESULTS.md was not overwritten (the run aborted before writing), so the committed retrieval results stand.
+
+Decisions (and why):
+- **Native function calling over JSON-in-text (ReAct-style).** It's more robust, and it's supported by all three providers. Echoing the raw assistant message avoids provider-specific breakage.
+- **Wikipedia as `web_search`.** It's keyless, policy-friendly (descriptive User-Agent, no user data) and bilingual; it's the simplest working fallback for "web search". Its search is weak on full-sentence questions (noisy pages), which the docs-first policy and citations contain.
+- **Structural gating over prompt-only rules.** The live run showed the prompt rule alone was ignored.
+- **A memory window of Q&A text only.** Keeping tool traces would have cost tokens, and old citation numbers would have collided with new ones.
+- **`/chat` returns 503 without an LLM.** There is no meaningful extractive agent; `/query` still works without a key.
 
 ### 2026-12-09: Phase 3 (evaluation harness)
 Done:
@@ -98,9 +137,13 @@ Decisions (and why):
 - On Windows the HF cache warns about symlinks (harmless; set `HF_HUB_DISABLE_SYMLINKS_WARNING=1`).
 
 ## Known issues
-- **LLM-judged eval results are pending** (no key). See Current status for the exact steps.
+- **LLM-judged eval results are pending**: the Gemini free tier has 20 requests/day per model. See Current status.
+- **The Gemini key was pasted into a chat transcript.** It lives only in the git-ignored `.env`, but rotate it in Google AI Studio when convenient.
+- **Agent memory is in-process.** It is lost on restart and not shared between multiple API workers; Redis or SQLite would be the next step. The agent itself has no quantitative eval yet (a small scripted multi-turn scenario set would be the natural addition).
+- **Agent latency is 5–20 s per turn** on the Gemini free tier (2–4 LLM calls, provider 503 retries, ~1 s reranking per doc_search on CPU).
+- Models can still try `web_search` before `doc_search`. The guard refuses it, which costs one extra LLM round.
 - **The eval corpus is small** (17 docs / 28 chunks): absolute scores are optimistic and one question is 1.9 points. Compare configs, not absolutes. Growing it (more docs, more questions, unanswerable questions) is a natural next step.
-- **No real LLM provider has been called yet** (no API key). The client is unit-tested with a mock transport and was run end to end against a local stub server. Default model names (`llama-3.1-8b-instant`, `gpt-4o-mini`, `gemini-2.0-flash`) may be retired by the provider; override them with `DOCMIND_LLM_MODEL`.
+- Only Gemini has been called live. Groq and OpenAI are covered by mock-transport tests only. Default model names (`llama-3.1-8b-instant`, `gpt-4o-mini`, `gemini-2.5-flash-lite`) get retired over time; override them with `DOCMIND_LLM_MODEL`.
 - **Grounding measures relevance, not entailment.** An on-topic sentence with a wrong detail ("Python 3.0 was released in 2015 by Microsoft" cited to the Python passage) passes. Grounding also checks faithfulness to the *cited* passage, not whether the answer addresses the question. Phase 3's LLM-judge faithfulness and answer-relevance metrics cover both.
 - **Reranking costs ~0.7–0.9 s per query on CPU** for 20 candidates at max_length 512 (0.9 s median in the Phase 3 eval). Options if it matters: fewer candidates, shorter max_length, ONNX backend (`CrossEncoder(backend="onnx")`), or GPU.
 - The first query after a cold start downloads/loads two models (~0.5 GB; ~50 s on first download). Use `--build-arg PRELOAD_MODEL=1` to bake them into the Docker image.

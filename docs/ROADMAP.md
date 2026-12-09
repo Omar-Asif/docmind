@@ -34,12 +34,14 @@
 - [x] Generation metrics: LLM-judge faithfulness, answer relevance, correctness vs reference; same-language rate; grounding/judge agreement
 - [x] Ablation: BM25 / dense / hybrid / dense+rerank / hybrid+rerank → `docs/RESULTS.md` (± query rewrite: implemented, rows pending an LLM)
 - [x] `scripts/run_eval.py` (cached, throttled, resumable) + CI smoke eval with hit@1 gates
-- [ ] Run the LLM-judged eval with a real LLM (Gemini) and write the answer-quality findings
+- [ ] Run the LLM-judged eval with a real LLM and write the answer-quality findings (blocked: the Gemini free tier allows 20 requests/day per model; needs billing or a Groq key)
 
-## Phase 4: Agent
-- [ ] Tool-using agent step: calculator, doc search, web search
-- [ ] Conversation memory (session id, windowed history, follow-up question rewriting)
-- [ ] Tests with a scripted fake LLM
+## Phase 4: Agent ✅
+- [x] Tool-using agent with native function calling: calculator (safe AST, Bangla digits), doc search (hybrid + rerank), web search (Wikipedia, bn/en)
+- [x] Docs-first policy (web search gated behind doc search), shared `[n]` citations, grounding over cited sources, numeric verification of calculator claims
+- [x] Conversation memory (session id, windowed Q&A history, LRU-bounded); follow-ups resolved by standalone `doc_search` queries
+- [x] `POST /chat`, `GET/DELETE /chat/{id}`; `scripts/chat_demo.py`; verified live on Gemini
+- [x] Tests with a scripted fake LLM (`ScriptedChatLLM`)
 
 ## Phase 5: Product & ops
 - [ ] UI (Streamlit or Next.js) with upload, chat, clickable citations

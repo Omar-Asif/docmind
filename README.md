@@ -8,8 +8,9 @@ A bilingual (**Bangla + English**) document Q&A assistant. Upload PDFs, text or 
 - **Cross-encoder reranking** of the top-20 candidates. On the sample queries it raised top-1 accuracy from 7/10 to 10/10, fixing every cross-lingual miss.
 - **Optional LLM query rewriting** into English and Bangla search queries.
 - **Grounding check:** every sentence of a generated answer is flagged if it is uncited, cites a passage that doesn't exist, or cites a passage that doesn't support it.
+- **Tool-using chat agent** with conversation memory. It searches your documents first, falls back to Wikipedia, and does arithmetic with a safe calculator. Every tool result gets a citation number.
 
-**Status:** Phases 0–3 of 6 are complete: core RAG, API, retrieval quality and evaluation harness. The LLM-judged answer-quality numbers are still pending an API key. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
+**Status:** Phases 0–4 of 6 are complete: core RAG, API, retrieval quality, evaluation harness, and the agent with memory. The LLM-judged answer-quality numbers are pending a paid or higher-quota LLM key; Gemini's free tier allows 20 requests a day per model. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Results
 
@@ -53,6 +54,24 @@ Request options: `mode` (`dense`, `bm25` or `hybrid`), `rerank` and `rewrite` (`
 - `grounding`: per-claim `ok`, `uncited`, `invalid_citation` or `weak_support`, plus overall coverage
 - `search_queries`, `reranked`, `generator`
 - `latency_ms`, with a per-stage breakdown in `timings_ms`
+
+### Chat agent (needs an LLM key)
+
+```bash
+curl -H "Content-Type: application/json" localhost:8000/chat -d '{"message": "When did the Padma Bridge open?"}'
+# -> {"session_id": "…", "answer": "The Padma Bridge was opened on June 25, 2022 [1].", "sources": [...], "steps": [...], ...}
+curl -H "Content-Type: application/json" localhost:8000/chat \
+     -d '{"message": "How long is it, in miles?", "session_id": "<session_id from above>"}'
+# -> "The Padma Bridge is 6.15 kilometers long, which is approximately 3.82 miles [1][5]."  (doc_search + calculator)
+```
+
+Each response includes:
+- `sources[]`: the cited documents, Wikipedia pages and calculator results
+- `steps[]`: every tool call with its arguments, outcome and latency
+- `grounding`
+- token `usage`
+
+`GET /chat/{session_id}` returns the conversation and `DELETE /chat/{session_id}` clears it. `uv run python scripts/chat_demo.py` runs a scripted 4-turn conversation.
 
 ### Docker (API + Qdrant)
 
