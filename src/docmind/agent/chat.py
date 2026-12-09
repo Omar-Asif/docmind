@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from docmind.agent.agent import Agent, StepLog
 from docmind.agent.memory import ConversationStore, Turn
+from docmind.agent.numeric import verify_calculations
 from docmind.agent.sources import Source
 from docmind.agent.tools import CalculatorTool, DocSearchTool, Tool, WebSearchTool
 from docmind.agent.web import WikipediaClient
@@ -48,7 +49,7 @@ class ChatService:
         result = self.agent.run(message, self.memory.history(sid))
         contexts = [s.as_context() for s in result.sources]
         grounding = (
-            self._grounding.check(result.answer, contexts)
+            verify_calculations(self._grounding.check(result.answer, contexts), result.sources)
             if self._grounding is not None and contexts
             else None
         )

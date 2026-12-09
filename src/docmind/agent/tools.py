@@ -17,6 +17,9 @@ class Tool(Protocol):
     name: str
     description: str
     parameters: dict[str, Any]
+    # Name of a tool that must have run successfully earlier in the same turn before this
+    # one is offered (e.g. web search only after the user's documents were searched).
+    requires: str | None
 
     def run(self, args: dict[str, Any], sources: SourceRegistry) -> str: ...
 
@@ -49,6 +52,7 @@ def _query_schema(description: str) -> dict[str, Any]:
 
 class DocSearchTool:
     name = "doc_search"
+    requires: str | None = None
     description = (
         "Search the user's documents (Bangla and English; hybrid retrieval + reranking). "
         "Use it for any question their content could answer, before saying you don't know."
@@ -77,9 +81,10 @@ class DocSearchTool:
 
 class WebSearchTool:
     name = "web_search"
+    requires: str | None = DocSearchTool.name  # documents first, the web as a fallback
     description = (
         "Search Wikipedia (Bangla or English edition, chosen from the query's language). "
-        "Use it only for general knowledge the user's documents do not cover."
+        "Only available after doc_search; use it only when the documents do not answer."
     )
     parameters = _query_schema("A short, standalone search query, e.g. 'Bangladesh population'.")
 
@@ -103,6 +108,7 @@ class WebSearchTool:
 
 class CalculatorTool:
     name = "calculator"
+    requires: str | None = None
     description = (
         "Evaluate an arithmetic expression exactly. Use it for every calculation instead of "
         "computing in your head. Supports + - * / // % ** ( ), sqrt, log, log10, exp, abs, "

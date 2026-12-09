@@ -10,6 +10,13 @@ _BANGLA_RE = re.compile(r"[ঀ-৿]")
 _LETTER_RE = re.compile(r"[^\W\d_]", re.UNICODE)
 
 Lang = Literal["bn", "en"]
+_BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+
+
+def ascii_digits(text: str) -> str:
+    """Bangla digits (০-৯) -> ASCII digits; everything else unchanged."""
+    return text.translate(_BANGLA_DIGITS)
+
 
 # Function words only. Without this, BM25 "matches" questions on words like "the"/"when"
 # and that noise can outvote the dense retriever inside RRF.
