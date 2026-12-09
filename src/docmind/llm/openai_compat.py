@@ -1,12 +1,14 @@
 """One client for every OpenAI-compatible chat API (Groq, OpenAI, Gemini's compat endpoint)."""
 
+import json
 import time
 from collections.abc import Callable
+from typing import Any
 
 import httpx
 
 from docmind.config import Settings
-from docmind.llm.base import LLMError, Message
+from docmind.llm.base import ChatMessage, ChatResponse, LLMError, Message, ToolCall
 
 # provider -> (base_url, default model). Override the model with DOCMIND_LLM_MODEL.
 PROVIDERS: dict[str, tuple[str, str]] = {
@@ -54,7 +56,33 @@ class OpenAICompatibleClient:
         return float(self._backoff_s * 2**attempt)
 
     def generate(self, messages: list[Message]) -> str:
-        payload = {"model": self.model, "messages": messages, "temperature": self._temperature}
+        message, _ = self._complete({"messages": messages})
+        content = message.get("content")
+        if not isinstance(content, str):
+            raise LLMError("Unexpected LLM response: no text content")
+        return content.strip()
+
+    def chat(self, messages: list[ChatMessage], tools: list[dict[str, Any]]) -> ChatResponse:
+        """One assistant turn with native function calling (OpenAI `tools` format)."""
+        payload: dict[str, Any] = {"messages": messages}
+        if tools:
+            payload["tools"] = [{"type": "function", "function": spec} for spec in tools]
+        message, usage = self._complete(payload)
+        try:
+            calls = [_parse_tool_call(c) for c in message.get("tool_calls") or []]
+        except (KeyError, TypeError) as e:
+            raise LLMError(f"Unexpected tool call format: {e}") from e
+        content = message.get("content")
+        return ChatResponse(
+            content=content.strip() if isinstance(content, str) else None,
+            tool_calls=calls,
+            raw_message=message,
+            usage=usage,
+        )
+
+    def _complete(self, extra: dict[str, Any]) -> tuple[dict[str, Any], dict[str, int]]:
+        """POST chat/completions with retries; returns (choices[0].message, usage)."""
+        payload = {"model": self.model, "temperature": self._temperature, **extra}
         for attempt in range(self._max_retries + 1):
             last = attempt == self._max_retries
             try:
@@ -71,13 +99,31 @@ class OpenAICompatibleClient:
         raise AssertionError("unreachable")  # pragma: no cover
 
     @staticmethod
-    def _parse(resp: httpx.Response) -> str:
+    def _parse(resp: httpx.Response) -> tuple[dict[str, Any], dict[str, int]]:
         if resp.is_error:
             raise LLMError(f"LLM request failed: HTTP {resp.status_code}: {resp.text[:300]}")
         try:
-            return str(resp.json()["choices"][0]["message"]["content"]).strip()
+            body = resp.json()
+            message = body["choices"][0]["message"]
         except (KeyError, IndexError, TypeError, ValueError) as e:
             raise LLMError(f"Unexpected LLM response: {e}") from e
+        if not isinstance(message, dict):
+            raise LLMError("Unexpected LLM response: message is not an object")
+        usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
+        return message, {k: v for k, v in usage.items() if isinstance(v, int)}
+
+
+def _parse_tool_call(raw: dict[str, Any]) -> ToolCall:
+    """Arguments arrive as a JSON string; keep unparseable ones so the agent can report it."""
+    fn = raw["function"]
+    args_raw = fn.get("arguments") or "{}"
+    try:
+        args = json.loads(args_raw) if isinstance(args_raw, str) else dict(args_raw)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        args = {"_unparsed": str(args_raw)}
+    if not isinstance(args, dict):
+        args = {"_unparsed": str(args_raw)}
+    return ToolCall(id=str(raw.get("id") or fn["name"]), name=str(fn["name"]), arguments=args)
 
 
 def build_llm(
