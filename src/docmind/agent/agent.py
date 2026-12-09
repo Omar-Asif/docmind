@@ -23,6 +23,8 @@ Tools:
 {tools}
 
 Rules:
+- For any factual question, call doc_search first, even if you think you know the answer: \
+the user's documents take priority over general knowledge.
 - Every tool result is numbered [n]. After each sentence, cite the results it relies on, \
 e.g. [2] or [1][3].
 - Base factual statements only on tool results. If they do not contain the answer, say so.
@@ -62,9 +64,16 @@ class Agent:
     ):
         self.llm = llm
         self.tools = {t.name: t for t in tools}
-        self._specs = [spec(t) for t in tools]
         self._max_steps = max_steps
         self._today = today
+
+    def _available(self, done: set[str]) -> list[dict[str, Any]]:
+        """Specs of the tools whose prerequisite (if any) already succeeded this turn."""
+        return [
+            spec(t)
+            for t in self.tools.values()
+            if t.requires is None or t.requires in done or t.requires not in self.tools
+        ]
 
     def _system(self) -> ChatMessage:
         tools = "\n".join(f"- {t.name}: {t.description}" for t in self.tools.values())
@@ -73,13 +82,17 @@ class Agent:
             "content": SYSTEM_PROMPT.format(today=self._today().isoformat(), tools=tools),
         }
 
-    def _run_tool(self, call: ToolCall, sources: SourceRegistry) -> tuple[StepLog, str]:
+    def _run_tool(
+        self, call: ToolCall, sources: SourceRegistry, done: set[str]
+    ) -> tuple[StepLog, str]:
         """Run one call; the full output goes to the model, a preview into the step log."""
         start = time.perf_counter()
         tool = self.tools.get(call.name)
         try:
             if tool is None:
                 raise ToolError(f"unknown tool '{call.name}'; available: {sorted(self.tools)}")
+            if tool.requires in self.tools and tool.requires not in done:
+                raise ToolError(f"call {tool.requires} first; {tool.name} is a fallback")
             if "_unparsed" in call.arguments:
                 raise ToolError("arguments were not valid JSON")
             output, ok = tool.run(call.arguments, sources), True
@@ -126,14 +139,17 @@ class Agent:
                 hit_step_limit=hit_limit,
             )
 
+        done: set[str] = set()  # tools that succeeded this turn
         for round_no in range(1, self._max_steps + 1):
-            response = call_llm(self._specs)
+            response = call_llm(self._available(done))
             if not response.tool_calls:
                 return result(response.content, round_no, hit_limit=False)
             messages.append(response.raw_message)
             for call in response.tool_calls:
-                step, output = self._run_tool(call, sources)
+                step, output = self._run_tool(call, sources, done)
                 steps.append(step)
+                if step.ok:
+                    done.add(call.name)
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
 
         messages.append({"role": "user", "content": FINAL_NUDGE})

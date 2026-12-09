@@ -82,16 +82,21 @@ class GroundingChecker:
         )
 
     def check(self, answer: str, contexts: Sequence[ScoredChunk]) -> GroundingReport:
-        claims = [
-            self._claim(s, contexts)
-            for s in split_sentences(answer)
-            if self._is_claim(_MARKER_RE.sub("", s))
-        ]
-        flagged = sum(c.issue != "ok" for c in claims)
-        valid = sum(c.issue in ("ok", "weak_support") for c in claims)
-        return GroundingReport(
-            grounded=flagged == 0,
-            citation_coverage=round(valid / len(claims), 3) if claims else 1.0,
-            flagged=flagged,
-            claims=claims,
+        return summarize(
+            [
+                self._claim(s, contexts)
+                for s in split_sentences(answer)
+                if self._is_claim(_MARKER_RE.sub("", s))
+            ]
         )
+
+
+def summarize(claims: list[Claim]) -> GroundingReport:
+    flagged = sum(c.issue != "ok" for c in claims)
+    valid = sum(c.issue in ("ok", "weak_support") for c in claims)
+    return GroundingReport(
+        grounded=flagged == 0,
+        citation_coverage=round(valid / len(claims), 3) if claims else 1.0,
+        flagged=flagged,
+        claims=claims,
+    )

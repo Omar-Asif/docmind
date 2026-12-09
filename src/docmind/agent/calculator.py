@@ -6,9 +6,10 @@ import operator
 from collections.abc import Callable
 from typing import Any
 
+from docmind.textutils import ascii_digits
+
 Number = int | float
 
-_BANGLA_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 _BIN_OPS: dict[type[ast.operator], Callable[[Any, Any], Any]] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -70,13 +71,7 @@ def _eval(node: ast.AST) -> Number:
 
 def normalize(expression: str) -> str:
     """Bangla digits -> ASCII; ×, ÷ and ^ -> Python operators."""
-    return (
-        expression.translate(_BANGLA_DIGITS)
-        .replace("×", "*")
-        .replace("÷", "/")
-        .replace("^", "**")
-        .strip()
-    )
+    return ascii_digits(expression).replace("×", "*").replace("÷", "/").replace("^", "**").strip()
 
 
 def evaluate(expression: str) -> Number:
