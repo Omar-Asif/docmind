@@ -93,6 +93,53 @@ def test_gives_up_after_max_retries() -> None:
     assert len(sleeps) == 3
 
 
+def _google_429(retry_delay: str) -> httpx.Response:
+    body = [
+        {
+            "error": {
+                "code": 429,
+                "message": "You exceeded your current quota.\n* Quota exceeded for metric ...",
+                "details": [
+                    {
+                        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                        "violations": [
+                            {
+                                "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+                                "quotaValue": "20",
+                            }
+                        ],
+                    },
+                    {
+                        "@type": "type.googleapis.com/google.rpc.RetryInfo",
+                        "retryDelay": retry_delay,
+                    },
+                ],
+            }
+        }
+    ]
+    return httpx.Response(429, json=body)
+
+
+def test_daily_quota_fails_fast_with_a_readable_error() -> None:
+    sleeps: list[float] = []
+    with pytest.raises(LLMError) as info:
+        _client(_scripted(_google_429("60107s")), sleeps).generate(
+            [{"role": "user", "content": "x"}]
+        )
+    assert sleeps == []  # a 16-hour wait is not worth retrying
+    msg = str(info.value)
+    assert "You exceeded your current quota." in msg and "Quota exceeded for metric" not in msg
+    assert "GenerateRequestsPerDayPerProjectPerModel-FreeTier, limit 20" in msg
+    assert "retry after 60107s" in msg
+
+
+def test_short_google_retry_delay_is_honoured() -> None:
+    sleeps: list[float] = []
+    transport = _scripted(_google_429("12s"), httpx.Response(200, json=OK))
+    assert _client(transport, sleeps).generate([{"role": "user", "content": "x"}]) == "fine"
+    assert sleeps == [12.0]
+
+
 def test_client_errors_are_not_retried() -> None:
     sleeps: list[float] = []
     with pytest.raises(LLMError, match="HTTP 400"):
