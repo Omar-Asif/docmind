@@ -46,14 +46,13 @@ class OpenAICompatibleClient:
             transport=transport,
         )
 
-    def _delay(self, attempt: int, retry_after: str | None) -> float:
-        """Honour a numeric Retry-After header (capped), else exponential backoff."""
-        if retry_after:
-            try:
-                return min(float(retry_after), MAX_RETRY_AFTER_S)
-            except ValueError:
-                pass
-        return float(self._backoff_s * 2**attempt)
+    def _delay(self, attempt: int, resp: httpx.Response | None) -> float | None:
+        """Seconds to wait before retrying, or None when the server asks for longer than
+        MAX_RETRY_AFTER_S (e.g. a per-day quota): retrying would only burn time."""
+        wanted = _retry_after_s(resp) if resp is not None else None
+        if wanted is None:
+            return float(self._backoff_s * 2**attempt)
+        return wanted if wanted <= MAX_RETRY_AFTER_S else None
 
     def generate(self, messages: list[Message]) -> str:
         message, _ = self._complete({"messages": messages})
@@ -90,18 +89,20 @@ class OpenAICompatibleClient:
             except httpx.TransportError as e:  # timeouts, connection resets
                 if last:
                     raise LLMError(f"LLM request failed: {e}") from e
-                self._sleep(self._delay(attempt, None))
+                self._sleep(float(self._backoff_s * 2**attempt))
                 continue
             if resp.status_code in RETRY_STATUSES and not last:
-                self._sleep(self._delay(attempt, resp.headers.get("retry-after")))
-                continue
+                delay = self._delay(attempt, resp)
+                if delay is not None:
+                    self._sleep(delay)
+                    continue
             return self._parse(resp)
         raise AssertionError("unreachable")  # pragma: no cover
 
     @staticmethod
     def _parse(resp: httpx.Response) -> tuple[dict[str, Any], dict[str, int]]:
         if resp.is_error:
-            raise LLMError(f"LLM request failed: HTTP {resp.status_code}: {resp.text[:300]}")
+            raise LLMError(f"LLM request failed: {_error_summary(resp)}")
         try:
             body = resp.json()
             message = body["choices"][0]["message"]
@@ -111,6 +112,53 @@ class OpenAICompatibleClient:
             raise LLMError("Unexpected LLM response: message is not an object")
         usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
         return message, {k: v for k, v in usage.items() if isinstance(v, int)}
+
+
+def _error_body(resp: httpx.Response) -> dict[str, Any]:
+    """The `error` object of an OpenAI- or Google-style error body ({} if absent)."""
+    try:
+        body = resp.json()
+    except ValueError:
+        return {}
+    if isinstance(body, list) and body:  # Google wraps the error in a list
+        body = body[0]
+    err = body.get("error") if isinstance(body, dict) else None
+    return err if isinstance(err, dict) else {}
+
+
+def _retry_after_s(resp: httpx.Response) -> float | None:
+    """Server-requested wait: Retry-After header, or Google's RetryInfo.retryDelay ('41s')."""
+    header = resp.headers.get("retry-after")
+    if header:
+        try:
+            return float(header)
+        except ValueError:
+            pass
+    for detail in _error_body(resp).get("details") or []:
+        delay = detail.get("retryDelay") if isinstance(detail, dict) else None
+        if isinstance(delay, str) and delay.endswith("s"):
+            try:
+                return float(delay[:-1])
+            except ValueError:
+                pass
+    return None
+
+
+def _error_summary(resp: httpx.Response) -> str:
+    """'HTTP 429: <first line of message> [quota <id>, limit <n>; retry after <s>s]'."""
+    err = _error_body(resp)
+    if not err:
+        return f"HTTP {resp.status_code}: {resp.text[:300]}"
+    message = str(err.get("message", "")).split("\n")[0][:200]
+    notes = []
+    for detail in err.get("details") or []:
+        for v in (detail.get("violations") or []) if isinstance(detail, dict) else []:
+            if v.get("quotaId"):
+                notes.append(f"quota {v['quotaId']}, limit {v.get('quotaValue', '?')}")
+    wait = _retry_after_s(resp)
+    if wait is not None:
+        notes.append(f"retry after {wait:.0f}s")
+    return f"HTTP {resp.status_code}: {message}" + (f" [{'; '.join(notes)}]" if notes else "")
 
 
 def _parse_tool_call(raw: dict[str, Any]) -> ToolCall:
