@@ -12,7 +12,7 @@ from docmind.llm.base import LLMError, Message
 PROVIDERS: dict[str, tuple[str, str]] = {
     "groq": ("https://api.groq.com/openai/v1", "llama-3.1-8b-instant"),
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.0-flash"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash-lite"),
 }
 # Rate limits and transient server errors are retried; other 4xx fail immediately.
 RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
