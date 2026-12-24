@@ -11,7 +11,14 @@ from pydantic import BaseModel
 from docmind.agent.memory import Turn
 from docmind.agent.sources import Source, SourceRegistry
 from docmind.agent.tools import Tool, ToolError, spec
-from docmind.llm import ChatMessage, ChatResponse, ToolCall, ToolChatClient, answer_language
+from docmind.llm import (
+    ChatMessage,
+    ChatResponse,
+    LLMError,
+    ToolCall,
+    ToolChatClient,
+    answer_language,
+)
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +41,10 @@ are in another language. Be concise."""
 FINAL_NUDGE = (
     "Tool budget exhausted. Answer now using only the tool results above, with citations, "
     "or say what you could not find."
+)
+EMPTY_NUDGE = (
+    "Your last message was empty. Answer the user's question now from the tool results above, "
+    "with citations, or say what you could not find."
 )
 PREVIEW_CHARS = 300
 
@@ -142,16 +153,25 @@ class Agent:
         sources = SourceRegistry()
         steps: list[StepLog] = []
         usage: dict[str, int] = {}
+        llm_calls = 0
 
         def call_llm(tools: list[dict[str, Any]]) -> ChatResponse:
+            nonlocal llm_calls
+            llm_calls += 1
             response = self.llm.chat(messages, tools)
             for key, value in response.usage.items():
                 usage[key] = usage.get(key, 0) + value
             return response
 
-        def result(answer: str | None, llm_calls: int, hit_limit: bool) -> AgentResult:
+        def finish(response: ChatResponse, hit_limit: bool) -> AgentResult:
+            answer = (response.content or "").strip()
+            if not answer:  # seen with small models after a tool call
+                messages.append({"role": "user", "content": EMPTY_NUDGE})
+                answer = (call_llm([]).content or "").strip()
+            if not answer:
+                raise LLMError(f"{self.llm.model} returned an empty answer twice")
             return AgentResult(
-                answer=(answer or "").strip(),
+                answer=answer,
                 sources=sources.sources,
                 steps=steps,
                 llm_calls=llm_calls,
@@ -160,10 +180,10 @@ class Agent:
             )
 
         done: set[str] = set()  # tools that succeeded this turn
-        for round_no in range(1, self._max_steps + 1):
+        for _ in range(self._max_steps):
             response = call_llm(self._available(done))
             if not response.tool_calls:
-                return result(response.content, round_no, hit_limit=False)
+                return finish(response, hit_limit=False)
             messages.append(response.raw_message)
             for call in response.tool_calls:
                 if observer is not None:
@@ -177,5 +197,4 @@ class Agent:
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
 
         messages.append({"role": "user", "content": FINAL_NUDGE})
-        final = call_llm([])
-        return result(final.content, self._max_steps + 1, hit_limit=True)
+        return finish(call_llm([]), hit_limit=True)

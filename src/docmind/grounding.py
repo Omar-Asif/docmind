@@ -27,7 +27,8 @@ _MARKER_RE = re.compile(r"\s*\[\d+\]")
 # Statements that the context lacks the answer are not factual claims; don't flag them.
 _REFUSAL_RE = re.compile(
     r"don't know|do not know|not (?:mentioned|stated|specified|provided|contain)|"
-    r"no information|cannot (?:find|answer)|জানি না|জানা নেই|উল্লেখ নেই|তথ্য নেই|পাওয়া যায়নি",
+    r"no information|do(?:es)? not have (?:any )?information|"
+    r"cannot (?:find|answer)|জানি না|জানা নেই|উল্লেখ নেই|তথ্য নেই|পাওয়া যায়নি",
     re.IGNORECASE,
 )
 
@@ -60,6 +61,7 @@ class GroundingChecker:
         return (
             len(tokenize(text)) >= self._min_tokens
             and not text.lstrip().startswith("#")  # markdown heading
+            and not text.rstrip().endswith("?")  # asking the user something states nothing
             and not _REFUSAL_RE.search(text)
         )
 

@@ -17,7 +17,7 @@ from docmind.agent import (
     SourceRegistry,
     Turn,
 )
-from docmind.agent.agent import FINAL_NUDGE
+from docmind.agent.agent import EMPTY_NUDGE, FINAL_NUDGE
 from docmind.api.app import create_app
 from docmind.grounding import GroundingChecker
 from docmind.llm import LLMError, OpenAICompatibleClient
@@ -322,3 +322,25 @@ def test_streamed_chat_is_metered(docs: DocMindService) -> None:
 def test_chat_stream_without_llm_is_503(docs: DocMindService) -> None:
     with TestClient(create_app(docs)) as client:
         assert client.post("/chat/stream", json={"message": "hi"}).status_code == 503
+
+
+def test_empty_answer_is_asked_for_once_more(docs: DocMindService) -> None:
+    llm = ScriptedChatLLM(
+        calls(("calculator", {"expression": "6.15 * 0.621371"})),
+        reply(""),
+        reply("About 3.82 miles [1]."),
+    )
+    result = _agent(llm, docs).run("How long is it in miles?")
+    assert result.answer == "About 3.82 miles [1]." and result.llm_calls == 3
+    assert not result.hit_step_limit
+    messages, tools = llm.requests[2]
+    assert messages[-1] == {"role": "user", "content": EMPTY_NUDGE} and tools == []
+
+
+def test_a_blank_answer_is_an_error_and_is_not_remembered(docs: DocMindService) -> None:
+    llm = ScriptedChatLLM(reply("ok"), reply(" "), reply(""))
+    chat = ChatService(_agent(llm, docs), ConversationStore())
+    sid = chat.chat("hi").session_id
+    with pytest.raises(LLMError, match="empty answer"):
+        chat.chat("again", sid)
+    assert len(chat.history(sid) or []) == 1

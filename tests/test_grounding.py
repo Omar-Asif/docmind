@@ -110,3 +110,13 @@ def test_no_grounding_for_extractive_answers(tmp_path: Path) -> None:
     svc = make_service(tmp_path)
     svc.ingest_path(SAMPLE_DIR / "en_sundarbans.md")
     assert svc.query("tiger").grounding is None
+
+
+def test_refusal_with_an_offer_is_not_flagged() -> None:
+    """Seen live: both sentences were reported as unsupported claims."""
+    answer = (
+        "I do not have information about the capital of Japan in my documents. "
+        "Would you like me to search Wikipedia for that information?"
+    )
+    report = GroundingChecker(None).check(answer, [])
+    assert report.grounded and report.claims == []
