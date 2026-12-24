@@ -8,3 +8,7 @@
 data/index
 tests
 docs
+data/eval
+web/node_modules
+web/.next
+web/out
