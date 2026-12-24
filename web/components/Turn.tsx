@@ -65,7 +65,7 @@ function Check({ answer }: { answer: Answer }) {
   const { grounding } = answer;
   if (!grounding || grounding.claims.length === 0) return null;
   if (grounding.grounded) {
-    return <p className="check ok">Checked: every statement matches its source</p>;
+    return <p className="check ok">Automatic check found no unsupported statements</p>;
   }
   const flagged = grounding.claims.filter((c) => c.issue !== "ok");
   return (

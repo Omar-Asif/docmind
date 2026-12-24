@@ -27,14 +27,14 @@
 - [x] Config flags + per-query overrides + tests for each; per-stage latency in `timings_ms`, numbers in PROGRESS
 - [x] `DOCMIND_LLM_BASE_URL` for any OpenAI-compatible server
 
-## Phase 3: Evaluation harness ✅ (LLM-judged numbers pending a key)
+## Phase 3: Evaluation harness ✅
 - [x] Golden Q&A set: 53 questions (33 en / 20 bn, 23 cross-lingual) with evidence spans + reference answers, `data/eval/golden.jsonl`, validated by tests
 - [x] 10 hard-negative distractor docs (eval-only) so reranking can't trivially re-score the whole corpus
 - [x] Retrieval metrics: chunk-level hit@1/3/5, MRR@10, by language and cross-lingual
 - [x] Generation metrics: LLM-judge faithfulness, answer relevance, correctness vs reference; same-language rate; grounding/judge agreement
-- [x] Ablation: BM25 / dense / hybrid / dense+rerank / hybrid+rerank → `docs/RESULTS.md` (± query rewrite: implemented, rows pending an LLM)
+- [x] Ablation: BM25 / dense / hybrid / dense+rerank / hybrid+rerank → `docs/RESULTS.md` (± query rewrite)
 - [x] `scripts/run_eval.py` (cached, throttled, resumable) + CI smoke eval with hit@1 gates
-- [ ] Run the LLM-judged eval with a real LLM and write the answer-quality findings (blocked: the Gemini free tier allows 20 requests/day per model; needs billing or a Groq key)
+- [x] LLM-judged eval on local models through Ollama (no key or quota); answer-quality findings; rewrite stays off by default
 
 ## Phase 4: Agent ✅
 - [x] Tool-using agent with native function calling: calculator (safe AST, Bangla digits), doc search (hybrid + rerank), web search (Wikipedia, bn/en)
@@ -43,12 +43,21 @@
 - [x] `POST /chat`, `GET/DELETE /chat/{id}`; `scripts/chat_demo.py`; verified live on Gemini
 - [x] Tests with a scripted fake LLM (`ScriptedChatLLM`)
 
-## Phase 5: Product & ops
-- [ ] UI (Streamlit or Next.js) with upload, chat, clickable citations
-- [ ] Latency / token / cost logging per request
-- [ ] Deploy (Render / HF Spaces / Fly.io)
-- [ ] Demo GIF
+## Phase 5: Product & ops (deployment waits for an account)
+- [x] UI (Next.js static export, served by FastAPI): upload, streaming chat, clickable citations with the exact passage, flagged statements, phone layout
+- [x] Latency / token / cost logging per request: `usage` in responses, `X-Request-ID`, JSONL log without user text, `GET /stats`
+- [x] Document list and delete, read-only mode, rate limit
+- [x] One container for UI + API with models baked in; CI runs it alone and with Qdrant
+- [x] Deployment guide with measured memory and checked free tiers (`docs/DEPLOY.md`), `scripts/smoke_test.py`
+- [ ] Deploy to a public URL (needs the owner's Google Cloud account, or a paid Hugging Face plan)
+- [x] Demo GIF (real session, local model)
 
-## Phase 6: Polish
-- [ ] README: architecture diagram (mermaid), results table, design decisions, limitations
-- [ ] Clean-up pass, coverage badge
+## Phase 6: Polish ✅
+- [x] README: architecture diagram (mermaid), results table, limitations; design decisions in `docs/ARCHITECTURE.md`
+- [x] Clean-up pass, coverage gate (90%) and badge (published by CI from `main`)
+
+## Ideas after 1.0
+- [ ] Agent evaluation: scripted multi-turn scenarios scored for tool choice and final answer
+- [ ] Unanswerable questions in the golden set, to measure when it should refuse
+- [ ] A second judge from another model family, and a human-labelled sample
+- [ ] Sessions in Redis or SQLite; BM25 as Qdrant sparse vectors; reranker on ONNX

@@ -1,14 +1,39 @@
 # Progress
 
 ## Current status
-- **Phase:** 0–4 complete and green (ruff, mypy strict, 221 fast tests + 20 slow real-model tests; CI runs a smoke eval). The Phase 4 agent is verified live on Gemini.
-- **Still blocked from Phase 3:** the LLM-judged numbers (faithfulness, relevance, correctness) and the three query-rewrite retrieval rows. A Gemini key is in `.env`, but **its free tier allows only 20 requests/day per model** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`), and a full run needs ~210–270 calls.
-- **Next step, either:**
-  - (a) Unblock the eval: enable billing on the Gemini key's Google project (a full run costs cents with `gemini-2.5-flash-lite` + `gemini-3.5-flash`), or add a Groq key (`DOCMIND_LLM_PROVIDER=groq`; much larger free daily limits). Then run `uv run python scripts/run_eval.py --gen-rewrite --judge-model <a different, stronger model>`, write the answer-quality findings in `docs/RESULTS.md`, and decide on rewrite-by-default.
-  - (b) Start Phase 5: a Streamlit or Next.js UI for `/chat` + `/ingest` with clickable citations, per-request latency/token/cost logging (`timings_ms` and agent `usage` already exist), deployment, demo GIF.
+- **Phase:** 0-6 complete except the public deployment. Work is on branch `phase-5-6`, not yet merged to `main`.
+- **Next step:** open a pull request from `phase-5-6` and check that CI is green. The `docker` job matters most: it is the first time the image is *run* (see Environment notes). Merge, then deploy with `docs/DEPLOY.md` and add the public URL to the README.
+- **After that:** see "Ideas after 1.0" in ROADMAP. An agent evaluation is the most valuable one.
 - **Remote:** https://github.com/Omar-Asif/docmind (`origin`, branch `main`).
 
 ## Log
+
+### 2026-12-25: Phase 3 unblocked, Phases 5 and 6
+Done:
+- **LLM-judged eval on local models.** New `ollama` provider (no key, no quota). Generator `gemma4:e2b`, judge `gemma4:e4b`; a full run takes about 45 minutes on 2 CPU cores. The runner generates all answers before judging, so a one-model server swaps once. Results and caveats in RESULTS.md.
+- **Telemetry** (`telemetry.py`, `api/middleware.py`): nested ContextVar meters, cost from a dated price list, `X-Request-ID`, optional JSONL log without user text, `GET /stats` with p50/p95.
+- **API:** `GET /documents`, `DELETE /documents/{id}`, `POST /chat/stream` (SSE), read-only mode, rate limit, start-up corpus. Citations carry the whole passage.
+- **Web UI** (`web/`): Next.js static export served by FastAPI. Browser tests in `tests/test_ui_e2e.py`.
+- **Container:** UI + API + models in one image, non-root, health check, `PORT`. CI runs it alone (offline) and with Qdrant across a restart.
+- **Docs:** README, ARCHITECTURE, DEPLOY, demo GIF, coverage badge.
+
+Bugs found by running things for real:
+- **Default models were gone.** Groq shut down `llama-3.1-8b-instant` on 2026-08-16, OpenAI retires `gpt-4o-mini` on 2027-01-14, and Gemini 2.5 is limited to past users. New defaults: `openai/gpt-oss-20b`, `gpt-6-luna` (needs `reasoning_effort=none` for tool calls), `gemini-3.5-flash-lite`.
+- **26% of answers were in the wrong language** (eval). Fixed by naming the language in both prompts: 73.6% to 98.1%.
+- **An index could be lost silently** (first test against real Qdrant servers). If the local folder disappeared while Qdrant kept its vectors, every restart started empty. Chunks now live in the Qdrant payload. The numpy store re-embeds on a mismatch.
+- **Searches could crash while documents changed**, because ids and matrix were swapped separately. Each index is now replaced in one assignment.
+- **Unreadable PDFs returned 500**; now 422 with the reason.
+- **The UI crashed after the first question** in current Chrome: `scrollIntoView()` returns a promise, and React called it as an effect cleanup. Types and unit tests missed it, hence the browser tests.
+- **The agent returned a blank answer as a success** (`gemma4:e4b` after a tool call). It is asked once more, then the request fails clearly.
+- **A refusal that offered a Wikipedia search was flagged** as two unsupported claims.
+
+Decisions (and why):
+- **Next.js static export instead of Streamlit.** Clickable citations beside the chat are the point of the UI, and static files keep it to one container and one origin. The cost is a Node build step.
+- **Local models for the eval.** Free, unlimited and reproducible by anyone. The price is a weaker judge, so it was tested on labelled answers first, and all 53 answers were read.
+- **Query rewriting stays off.** No gain with reranking on; it costs one LLM call per question.
+- **`gemma4:e2b` as the ollama default,** since it was fastest and correct in the comparison. For the agent, `gemma4:e4b` did better in two 4-turn live runs: `e2b` used the wrong unit factor for miles, and the grounding check flagged it. Too few turns to call it a measurement.
+- **Cloud Run as the suggested host.** The app needs about 1.9 GB. Hugging Face now charges for Docker Spaces, and Render's free tier has 512 MB.
+- **`/stats` as JSON, not Prometheus.** One process and one reader; easy to swap later.
 
 ### 2026-12-09: Phase 4 (agent + memory), and the Gemini eval attempt
 Done:
@@ -131,22 +156,22 @@ Decisions (and why):
 ## Environment notes
 - `uv` is not on PATH: run it as `py -3.13 -m uv ...` (installed with `py -3.13 -m pip install --user uv`; Python 3.11.18 via `uv python install 3.11`).
 - `python` on PATH is an MSYS2 interpreter, so use `py -3.13`, `uv run` or `.venv\Scripts\python.exe`.
-- Docker is not installed locally. The Dockerfile **builds in CI**, but the image has never been run, and `docker compose` with a live Qdrant is unverified. The Qdrant backend is tested with qdrant-client's in-process `:memory:` mode.
+- Docker is not installed on the Windows machine, and the workspace used on 2026-12-25 could not reach Docker Hub, so the new image has **not been built or run yet**. The CI `docker` job does both. The Qdrant backend itself was tested against real 1.12, 1.17 and 1.20 servers.
 - `gh` CLI not installed; check CI on the Actions page or via the README badge (the unauthenticated GitHub API was rate-limited from this IP).
 - Pushing: Git Credential Manager here also holds a login for another GitHub account (`TMAn1An`). The remote URL is pinned to `https://Omar-Asif@github.com/...` so pushes use the Omar-Asif login.
 - On Windows the HF cache warns about symlinks (harmless; set `HF_HUB_DISABLE_SYMLINKS_WARNING=1`).
 
 ## Known issues
-- **LLM-judged eval results are pending**: the Gemini free tier has 20 requests/day per model. See Current status.
 - **The Gemini key was pasted into a chat transcript.** It lives only in the git-ignored `.env`, but rotate it in Google AI Studio when convenient.
 - **Agent memory is in-process.** It is lost on restart and not shared between multiple API workers; Redis or SQLite would be the next step. The agent itself has no quantitative eval yet (a small scripted multi-turn scenario set would be the natural addition).
 - **Agent latency is 5–20 s per turn** on the Gemini free tier (2–4 LLM calls, provider 503 retries, ~1 s reranking per doc_search on CPU).
 - Models can still try `web_search` before `doc_search`. The guard refuses it, which costs one extra LLM round.
 - **The eval corpus is small** (17 docs / 28 chunks): absolute scores are optimistic and one question is 1.9 points. Compare configs, not absolutes. Growing it (more docs, more questions, unanswerable questions) is a natural next step.
-- Only Gemini has been called live. Groq and OpenAI are covered by mock-transport tests only. Default model names (`llama-3.1-8b-instant`, `gpt-4o-mini`, `gemini-2.5-flash-lite`) get retired over time; override them with `DOCMIND_LLM_MODEL`.
+- Only Gemini and Ollama have been called live. Groq and OpenAI are covered by mock-transport tests only, so try one request before relying on them. Default models get retired; override them with `DOCMIND_LLM_MODEL`.
+- The judge shares a model family with the generator and missed two mistranslated details (RESULTS.md, finding 8).
+- `/stats`, the rate limit and chat sessions are per process.
 - **Grounding measures relevance, not entailment.** An on-topic sentence with a wrong detail ("Python 3.0 was released in 2015 by Microsoft" cited to the Python passage) passes. Grounding also checks faithfulness to the *cited* passage, not whether the answer addresses the question. Phase 3's LLM-judge faithfulness and answer-relevance metrics cover both.
 - **Reranking costs ~0.7–0.9 s per query on CPU** for 20 candidates at max_length 512 (0.9 s median in the Phase 3 eval). Options if it matters: fewer candidates, shorter max_length, ONNX backend (`CrossEncoder(backend="onnx")`), or GPU.
 - The first query after a cold start downloads/loads two models (~0.5 GB; ~50 s on first download). Use `--build-arg PRELOAD_MODEL=1` to bake them into the Docker image.
-- Query rewriting's benefit is unmeasured (Phase 3).
 - BM25 index is rebuilt on every ingest (O(N)); fine for small corpora.
 - PDF text keeps the PDF's own line breaks (the chunker handles them, but citations' snippets show them).
