@@ -30,7 +30,7 @@ class HybridRetriever:
         self._embedder = embedder
         self._store = store
         self._bm25 = BM25Index()
-        self._chunks: dict[str, Chunk] = {}
+        self._chunks: dict[str, Chunk] = {}  # replaced, never mutated: read by other threads
         self._rrf_k = rrf_k
         self._candidate_multiplier = candidate_multiplier
 
@@ -43,7 +43,7 @@ class HybridRetriever:
 
     def load_chunks(self, chunks: Sequence[Chunk]) -> None:
         """Register chunks whose vectors are already in the store (e.g. after restart)."""
-        self._chunks.update({c.chunk_id: c for c in chunks})
+        self._chunks = {**self._chunks, **{c.chunk_id: c for c in chunks}}
         self._rebuild_bm25()
 
     def add(self, chunks: Sequence[Chunk]) -> None:
@@ -53,6 +53,15 @@ class HybridRetriever:
         vectors = self._embedder.embed_documents([c.text for c in new])
         self._store.add([c.chunk_id for c in new], vectors)
         self.load_chunks(new)
+
+    def remove_doc(self, doc_id: str) -> bool:
+        ids = [i for i, c in self._chunks.items() if c.doc_id == doc_id]
+        if not ids:
+            return False
+        self._store.delete(ids)
+        self._chunks = {i: c for i, c in self._chunks.items() if c.doc_id != doc_id}
+        self._rebuild_bm25()
+        return True
 
     def _rebuild_bm25(self) -> None:
         ids = list(self._chunks)
@@ -86,4 +95,5 @@ class HybridRetriever:
             n = k * self._candidate_multiplier
             lists = [ids for q in queries for ids in self._ranked_ids(q, n, mode)]
             ranked = reciprocal_rank_fusion(lists, self._rrf_k)[:k]
-        return [ScoredChunk(chunk=self._chunks[i], score=s) for i, s in ranked if i in self._chunks]
+        chunks = self._chunks
+        return [ScoredChunk(chunk=chunks[i], score=s) for i, s in ranked if i in chunks]

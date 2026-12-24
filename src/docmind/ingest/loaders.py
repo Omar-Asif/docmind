@@ -6,8 +6,13 @@ from pathlib import Path
 
 from pydantic import BaseModel
 from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 
 SUPPORTED_EXTENSIONS = frozenset({".pdf", ".txt", ".md"})
+
+
+class DocumentError(ValueError):
+    """The file cannot be read (corrupt, encrypted or not really a PDF)."""
 
 
 class Page(BaseModel):
@@ -26,8 +31,12 @@ def _doc_id(data: bytes) -> str:
 
 
 def _pdf_pages(data: bytes) -> list[Page]:
-    reader = PdfReader(io.BytesIO(data))
-    return [Page(number=i, text=p.extract_text() or "") for i, p in enumerate(reader.pages, 1)]
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        return [Page(number=i, text=p.extract_text() or "") for i, p in enumerate(reader.pages, 1)]
+    except (PyPdfError, ValueError, KeyError, TypeError, AttributeError) as e:
+        # pypdf lets low-level errors escape on malformed files
+        raise DocumentError(f"cannot read PDF: {e}") from e
 
 
 def _text_pages(data: bytes) -> list[Page]:

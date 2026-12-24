@@ -253,3 +253,64 @@ def test_chat_api_without_llm(docs: DocMindService) -> None:
         assert client.get("/health").json()["agent"] == "disabled"
         resp = client.post("/chat", json={"message": "hi"})
         assert resp.status_code == 503 and "needs an LLM" in resp.json()["detail"]
+
+
+def _events(body: str) -> list[tuple[str, dict[str, Any]]]:
+    out = []
+    for block in body.strip().split("\n\n"):
+        event, data = block.split("\n", 1)
+        out.append((event.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
+    return out
+
+
+def test_chat_stream_reports_tools_then_the_result(docs: DocMindService) -> None:
+    llm = ScriptedChatLLM(
+        calls(("doc_search", {"query": "পদ্মা সেতু"}), ("calculator", {"expression": "1/0"})),
+        reply("It opened in 2022 [1]."),
+        LLMError("provider down"),
+        RuntimeError("bug with internals"),
+    )
+    chat = ChatService(_agent(llm, docs), ConversationStore())
+    with TestClient(create_app(docs, chat)) as client:
+        resp = client.post("/chat/stream", json={"message": "When did it open?"})
+        assert resp.headers["content-type"].startswith("text/event-stream")
+        assert "পদ্মা" in resp.text  # readable UTF-8, not \u escapes
+        events = _events(resp.text)
+        assert [e for e, _ in events] == [
+            "tool_start", "tool_end", "tool_start", "tool_end", "result",
+        ]  # fmt: skip
+        assert events[0][1]["tool"] == "doc_search" and events[1][1]["ok"]
+        assert not events[3][1]["ok"]
+        sid = events[-1][1]["session_id"]
+        assert len(client.get(f"/chat/{sid}").json()["turns"]) == 1  # same memory as /chat
+
+        failed = _events(client.post("/chat/stream", json={"message": "x"}).text)
+        assert failed == [("error", {"detail": "provider down"})]
+        crashed = _events(client.post("/chat/stream", json={"message": "x"}).text)
+        assert crashed == [("error", {"detail": "Internal error"})]  # no internals leaked
+        stats = client.get("/stats").json()["/chat/stream"]
+        assert (stats["requests"], stats["errors"]) == (3, 2)
+
+
+def test_streamed_chat_is_metered(docs: DocMindService) -> None:
+    """The agent runs on a worker thread; its tokens must still reach the request log."""
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        usage = {"prompt_tokens": 20, "completion_tokens": 4, "total_tokens": 24}
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": "Hi."}}], "usage": usage}
+        )
+
+    llm = OpenAICompatibleClient(
+        "https://x.test/v1", "k", "m", transport=httpx.MockTransport(handler)
+    )
+    chat = ChatService(Agent(llm, [CalculatorTool()]), ConversationStore())
+    with TestClient(create_app(docs, chat)) as client:
+        events = _events(client.post("/chat/stream", json={"message": "hi"}).text)
+        assert events[-1][1]["usage"]["total_tokens"] == 24
+        assert client.get("/stats").json()["/chat/stream"]["total_tokens"] == 24
+
+
+def test_chat_stream_without_llm_is_503(docs: DocMindService) -> None:
+    with TestClient(create_app(docs)) as client:
+        assert client.post("/chat/stream", json={"message": "hi"}).status_code == 503

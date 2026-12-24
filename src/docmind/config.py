@@ -50,8 +50,16 @@ class Settings(BaseSettings):
     # Sent as `reasoning_effort` when set; "none" turns thinking off on hybrid models
     llm_reasoning_effort: ReasoningEffort | None = None
     llm_max_retries: int = 3  # on 429 / 5xx / network errors, with backoff
+    # USD per 1M tokens for the cost estimate; None = built-in price list (telemetry.PRICES)
+    llm_price_input: float | None = None
+    llm_price_output: float | None = None
     # Default for queries that don't set `rewrite`; needs an LLM. Off until Phase 3 measures it.
     query_rewrite: bool = False
+
+    request_log: Path | None = None  # JSONL, one line per request (no question/answer text)
+    rate_limit_per_minute: int = 0  # per client IP on the work endpoints; 0 = unlimited
+    preload_dir: Path | None = None  # ingest this folder at startup (demo deployments)
+    web_dir: Path = Path("web/out")  # built UI, served at / when it exists
 
 
 @lru_cache

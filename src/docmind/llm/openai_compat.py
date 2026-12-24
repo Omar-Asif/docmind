@@ -9,14 +9,17 @@ import httpx
 
 from docmind.config import Settings
 from docmind.llm.base import ChatMessage, ChatResponse, LLMError, Message, ToolCall
+from docmind.telemetry import FREE, PRICES, Price, record_call
 
 # provider -> (base_url, default model). Override the model with DOCMIND_LLM_MODEL.
 PROVIDERS: dict[str, tuple[str, str]] = {
-    "groq": ("https://api.groq.com/openai/v1", "llama-3.1-8b-instant"),
-    "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
-    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash-lite"),
+    "groq": ("https://api.groq.com/openai/v1", "openai/gpt-oss-20b"),
+    "openai": ("https://api.openai.com/v1", "gpt-6-luna"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
     "ollama": ("http://localhost:11434/v1", "gemma4:e2b"),  # local; needs no key
 }
+# gpt-6 models only accept function calling on chat/completions with reasoning off.
+DEFAULT_REASONING_EFFORT = {"openai": "none"}
 DEFAULT_TIMEOUT_S = 30.0
 LOCAL_TIMEOUT_S = 300.0  # CPU inference: a long prompt alone can take a minute
 # Rate limits and transient server errors are retried; other 4xx fail immediately.
@@ -37,8 +40,10 @@ class OpenAICompatibleClient:
         backoff_s: float = 2.0,
         sleep: Callable[[float], None] = time.sleep,
         reasoning_effort: str | None = None,
+        price: Price | None = None,
     ):
         self.model = model
+        self._price = price
         self._defaults: dict[str, Any] = {"model": model, "temperature": temperature}
         if reasoning_effort is not None:
             self._defaults["reasoning_effort"] = reasoning_effort
@@ -102,7 +107,9 @@ class OpenAICompatibleClient:
                 if delay is not None:
                     self._sleep(delay)
                     continue
-            return self._parse(resp)
+            message, usage = self._parse(resp)
+            record_call(self.model, usage, self._price)
+            return message, usage
         raise AssertionError("unreachable")  # pragma: no cover
 
     @staticmethod
@@ -192,12 +199,24 @@ def build_llm(
     if settings.llm_provider == "none" or not key:
         return None
     base_url, default_model = PROVIDERS[settings.llm_provider]
+    model = settings.llm_model or default_model
     return OpenAICompatibleClient(
         settings.llm_base_url or base_url,
         key,
-        settings.llm_model or default_model,
+        model,
         settings.llm_timeout_s or (LOCAL_TIMEOUT_S if local else DEFAULT_TIMEOUT_S),
         temperature=0.1 if temperature is None else temperature,
         max_retries=settings.llm_max_retries,
-        reasoning_effort=settings.llm_reasoning_effort,
+        reasoning_effort=settings.llm_reasoning_effort
+        or DEFAULT_REASONING_EFFORT.get("" if settings.llm_base_url else settings.llm_provider),
+        price=_price(settings, model),
     )
+
+
+def _price(settings: Settings, model: str) -> Price | None:
+    if settings.llm_price_input is not None and settings.llm_price_output is not None:
+        return Price(input=settings.llm_price_input, output=settings.llm_price_output)
+    if settings.llm_provider == "ollama":
+        return FREE
+    # A custom endpoint may resell the same model id at another price.
+    return None if settings.llm_base_url else PRICES.get(model)

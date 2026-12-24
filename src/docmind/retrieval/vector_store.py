@@ -15,6 +15,8 @@ from docmind.embeddings import Vectors
 class VectorStore(Protocol):
     def add(self, ids: Sequence[str], vectors: Vectors) -> None: ...
 
+    def delete(self, ids: Sequence[str]) -> None: ...
+
     def search(self, query: Vectors, k: int) -> list[tuple[str, float]]: ...
 
     def count(self) -> int: ...
@@ -25,29 +27,38 @@ class InMemoryVectorStore:
 
     def __init__(self, dim: int):
         self.dim = dim
-        self._ids: list[str] = []
-        self._matrix = np.zeros((0, dim), dtype=np.float32)
+        # (ids, matrix) in one attribute, swapped atomically: searches run on other threads
+        # while documents are added or deleted. Writers are serialized by the service lock.
+        self._rows: tuple[list[str], Vectors] = ([], np.zeros((0, dim), dtype=np.float32))
 
     def add(self, ids: Sequence[str], vectors: Vectors) -> None:
         if len(ids) != len(vectors):
             raise ValueError("ids and vectors length mismatch")
-        self._ids.extend(ids)
-        self._matrix = np.vstack([self._matrix, vectors.astype(np.float32)])
+        old_ids, matrix = self._rows
+        self._rows = ([*old_ids, *ids], np.vstack([matrix, vectors.astype(np.float32)]))
+
+    def delete(self, ids: Sequence[str]) -> None:
+        gone = set(ids)
+        old_ids, matrix = self._rows
+        keep = [i for i, cid in enumerate(old_ids) if cid not in gone]
+        self._rows = ([old_ids[i] for i in keep], matrix[keep])
 
     def search(self, query: Vectors, k: int) -> list[tuple[str, float]]:
-        if not self._ids:
+        ids, matrix = self._rows
+        if not ids:
             return []
-        scores = self._matrix @ query
+        scores = matrix @ query
         top = np.argsort(-scores)[:k]
-        return [(self._ids[i], float(scores[i])) for i in top]
+        return [(ids[i], float(scores[i])) for i in top]
 
     def count(self) -> int:
-        return len(self._ids)
+        return len(self._rows[0])
 
     def save(self, directory: Path) -> None:
+        ids, matrix = self._rows
         directory.mkdir(parents=True, exist_ok=True)
-        np.save(directory / "vectors.npy", self._matrix)
-        (directory / "vector_ids.json").write_text(json.dumps(self._ids), encoding="utf-8")
+        np.save(directory / "vectors.npy", matrix)
+        (directory / "vector_ids.json").write_text(json.dumps(ids), encoding="utf-8")
 
     @classmethod
     def load(cls, directory: Path, dim: int) -> "InMemoryVectorStore":
@@ -55,8 +66,8 @@ class InMemoryVectorStore:
         if (directory / "vectors.npy").exists():
             matrix = np.load(directory / "vectors.npy")
             if matrix.shape[1] == dim:
-                store._matrix = matrix
-                store._ids = json.loads((directory / "vector_ids.json").read_text("utf-8"))
+                ids = json.loads((directory / "vector_ids.json").read_text("utf-8"))
+                store._rows = (ids, matrix)
         return store
 
 
@@ -72,10 +83,18 @@ class QdrantVectorStore:
                 vectors_config=models.VectorParams(size=dim, distance=models.Distance.COSINE),
             )
 
+    @staticmethod
+    def _point_id(chunk_id: str) -> str:
+        return str(uuid.uuid5(uuid.NAMESPACE_URL, chunk_id))
+
+    def delete(self, ids: Sequence[str]) -> None:
+        if ids:
+            self._client.delete(self._collection, points_selector=[self._point_id(i) for i in ids])
+
     def add(self, ids: Sequence[str], vectors: Vectors) -> None:
         points = [
             models.PointStruct(
-                id=str(uuid.uuid5(uuid.NAMESPACE_URL, cid)),
+                id=self._point_id(cid),
                 vector=vec.tolist(),
                 payload={"chunk_id": cid},
             )

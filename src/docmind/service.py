@@ -26,6 +26,7 @@ from docmind.retrieval import (
     VectorStore,
 )
 from docmind.retrieval import rerank as _rerank
+from docmind.telemetry import Usage, track_usage
 
 log = logging.getLogger(__name__)
 CHUNKS_FILE = "chunks.jsonl"
@@ -38,6 +39,14 @@ class IngestResult(BaseModel):
     skipped: bool = False
 
 
+class DocumentInfo(BaseModel):
+    doc_id: str
+    source: str
+    chunks: int
+    pages: int  # highest page number with text
+    langs: list[str]
+
+
 class Citation(BaseModel):
     marker: int
     cited: bool
@@ -45,7 +54,8 @@ class Citation(BaseModel):
     source: str
     page: int
     score: float
-    snippet: str
+    snippet: str  # start of the passage
+    text: str  # the whole passage, as the LLM saw it
 
 
 class QueryResult(BaseModel):
@@ -58,6 +68,7 @@ class QueryResult(BaseModel):
     grounding: GroundingReport | None  # None for extractive answers or when disabled
     latency_ms: float
     timings_ms: dict[str, float]
+    usage: Usage = Usage()
 
 
 class SearchResult(BaseModel):
@@ -163,6 +174,29 @@ class DocMindService:
     def ingest_path(self, path: Path) -> IngestResult:
         return self.ingest_document(load_path(path))
 
+    def documents(self) -> list[DocumentInfo]:
+        """Indexed documents in ingestion order."""
+        by_doc: dict[str, list[Chunk]] = {}
+        for c in self.retriever.chunks:
+            by_doc.setdefault(c.doc_id, []).append(c)
+        return [
+            DocumentInfo(
+                doc_id=doc_id,
+                source=chunks[0].source,
+                chunks=len(chunks),
+                pages=max(c.page for c in chunks),
+                langs=sorted({c.lang for c in chunks}),
+            )
+            for doc_id, chunks in by_doc.items()
+        ]
+
+    def delete_document(self, doc_id: str) -> bool:
+        with self._lock:
+            removed = self.retriever.remove_doc(doc_id)
+            if removed:
+                self._persist()
+        return removed
+
     # ---- query -------------------------------------------------------------------------
 
     def search(
@@ -208,6 +242,19 @@ class DocMindService:
     ) -> QueryResult:
         """`None` flags fall back to defaults: rerank if a reranker is configured, rewrite per
         `settings.query_rewrite` (both are no-ops when the component is missing)."""
+        with track_usage() as meter:
+            result = self._query(question, top_k, mode, rerank, rewrite)
+        result.usage = meter.summary()
+        return result
+
+    def _query(
+        self,
+        question: str,
+        top_k: int | None,
+        mode: RetrievalMode,
+        rerank: bool | None,
+        rewrite: bool | None,
+    ) -> QueryResult:
         timer = _Timer()
         found = self.search(question, top_k, mode, rerank, rewrite, timer)
         contexts = found.contexts
@@ -229,6 +276,7 @@ class DocMindService:
                 page=c.chunk.page,
                 score=round(c.score, 4),
                 snippet=c.chunk.text[:300],
+                text=c.chunk.text,
             )
             for i, c in enumerate(contexts, 1)
         ]

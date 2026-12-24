@@ -45,6 +45,16 @@ class StepLog(BaseModel):
     latency_ms: float
 
 
+class ToolStart(BaseModel):
+    """Emitted before a tool runs; a StepLog follows when it finishes."""
+
+    tool: str
+    arguments: dict[str, Any]
+
+
+Observer = Callable[[ToolStart | StepLog], None]
+
+
 class AgentResult(BaseModel):
     answer: str
     sources: list[Source]
@@ -110,7 +120,12 @@ class Agent:
         )
         return step, output
 
-    def run(self, question: str, history: Sequence[Turn] = ()) -> AgentResult:
+    def run(
+        self,
+        question: str,
+        history: Sequence[Turn] = (),
+        observer: Observer | None = None,
+    ) -> AgentResult:
         messages: list[ChatMessage] = [self._system()]
         for turn in history:
             messages += [
@@ -146,8 +161,12 @@ class Agent:
                 return result(response.content, round_no, hit_limit=False)
             messages.append(response.raw_message)
             for call in response.tool_calls:
+                if observer is not None:
+                    observer(ToolStart(tool=call.name, arguments=call.arguments))
                 step, output = self._run_tool(call, sources, done)
                 steps.append(step)
+                if observer is not None:
+                    observer(step)
                 if step.ok:
                     done.add(call.name)
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
