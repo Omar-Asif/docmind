@@ -98,6 +98,36 @@ def _misses(run: EvalRun, golden: dict[str, GoldenItem]) -> list[str]:
     return [*lines, ""]
 
 
+def _cell(text: str, limit: int = 160) -> str:
+    """One Markdown table cell: single line, no column separators, bounded length."""
+    flat = " ".join(text.split()).replace("|", "\\|")
+    return flat if len(flat) <= limit else flat[:limit] + " …"
+
+
+def _weak_answers(run: EvalRun, golden: dict[str, GoldenItem]) -> list[str]:
+    """Every shipped-pipeline answer that is not perfect, so the averages can be checked."""
+    base = next((g for g in run.generation if g.name == BASELINE), None)
+    if base is None:
+        return []
+    rows = [
+        [
+            a.id,
+            _cell(golden[a.id].question),
+            _cell(a.answer),
+            "judge failed" if a.judge_error else _pct(a.faithfulness or 0),
+            "-" if a.judge_error else _pct(a.correctness or 0),
+            "yes" if a.language_match else "no",
+        ]
+        for a in base.items
+        if a.judge_error or a.faithfulness != 1 or a.correctness != 1 or not a.language_match
+    ]
+    lines = [f"### `{BASELINE}` answers below full marks ({len(rows)})", ""]
+    if not rows:
+        return [*lines, "None.", ""]
+    header = ["id", "question", "answer", "faithfulness", "correctness", "same language"]
+    return [*lines, *_table(header, rows), ""]
+
+
 def _generation(run: EvalRun) -> list[str]:
     lines = ["## Answer quality (LLM judge)", ""]
     if not run.generation:
@@ -161,11 +191,17 @@ def render(run: EvalRun, golden: Sequence[GoldenItem], findings: str = DEFAULT_F
         *_retrieval(run),
         *_misses(run, by_id),
         *_generation(run),
+        *_weak_answers(run, by_id),
         "## Reproduce",
         "",
         "```",
         "uv run python scripts/run_eval.py              # full run (LLM parts need a key)",
         "uv run python scripts/run_eval.py --no-llm     # retrieval ablation only",
+        "",
+        "# without any API key: local models through Ollama (about an hour on 2 CPU cores)",
+        "ollama pull gemma4:e2b && ollama pull gemma4:e4b",
+        "DOCMIND_LLM_PROVIDER=ollama DOCMIND_LLM_REASONING_EFFORT=none \\",
+        "  uv run python scripts/run_eval.py --judge-model gemma4:e4b --throttle 0",
         "```",
         "",
     ]

@@ -22,7 +22,36 @@ jobs:
       - name: Type check
         run: uv run mypy
       - name: Test
-        run: uv run pytest -m "not slow and not e2e" --cov=docmind --cov-report=term-missing
+        run: >
+          uv run pytest -m "not slow and not e2e"
+          --cov=docmind --cov-report=term-missing --cov-report=json --cov-fail-under=90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.json
+
+  coverage-badge:
+    # Publishes the number behind the README badge to the `badges` branch (shields.io reads it).
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: test
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+      - name: Publish
+        run: |
+          pct=$(python3 -c "import json; print(int(json.load(open('coverage.json'))['totals']['percent_covered']))")
+          git switch --orphan badges
+          echo "{\"schemaVersion\": 1, \"label\": \"coverage\", \"message\": \"${pct}%\", \"color\": \"brightgreen\"}" > coverage-badge.json
+          git add coverage-badge.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Update coverage badge"
+          git push --force origin badges
 
   eval-smoke:
     # 10 golden questions through the real E5 + cross-encoder; fails if retrieval regresses.
