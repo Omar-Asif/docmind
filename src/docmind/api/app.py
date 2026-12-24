@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -67,6 +67,11 @@ def _service(request: Request) -> DocMindService:
     return service
 
 
+def _require_writable(request: Request) -> None:
+    if request.app.state.read_only:
+        raise HTTPException(403, "This demo is read-only: documents cannot be added or removed.")
+
+
 def _chat(request: Request) -> ChatService:
     chat: ChatService | None = request.app.state.chat
     if chat is None:
@@ -124,6 +129,8 @@ def create_app(
         lifespan=lifespan,
         default_response_class=UTF8JSONResponse,
     )
+    app.state.read_only = config.read_only
+    writable = [Depends(_require_writable)]
 
     app.add_middleware(
         TelemetryMiddleware,
@@ -132,7 +139,7 @@ def create_app(
     )
 
     @app.get("/health")
-    def health(request: Request) -> dict[str, str | int]:
+    def health(request: Request) -> dict[str, str | int | bool]:
         service = _service(request)
         return {
             "status": "ok",
@@ -142,6 +149,7 @@ def create_app(
             "reranker": service.reranker.name if service.reranker else "none",
             "generator": service.generator.mode,
             "agent": request.app.state.chat.model if request.app.state.chat else "disabled",
+            "read_only": config.read_only,
         }
 
     @app.get("/stats")
@@ -153,13 +161,13 @@ def create_app(
     def documents(request: Request) -> list[DocumentInfo]:
         return _service(request).documents()
 
-    @app.delete("/documents/{doc_id}", status_code=204)
+    @app.delete("/documents/{doc_id}", status_code=204, dependencies=writable)
     def delete_document(request: Request, doc_id: str) -> Response:
         if not _service(request).delete_document(doc_id):
             raise HTTPException(404, "Unknown document")
         return Response(status_code=204)
 
-    @app.post("/ingest")
+    @app.post("/ingest", dependencies=writable)
     def ingest(request: Request, files: Annotated[list[UploadFile], File()]) -> list[IngestResult]:
         results = []
         for f in files:

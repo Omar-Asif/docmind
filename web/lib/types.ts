@@ -1,6 +1,12 @@
 // Mirrors the Pydantic response models in src/docmind (service.py, agent/, grounding.py).
 
-export type Health = { documents: number; chunks: number; generator: string; agent: string };
+export type Health = {
+  documents: number;
+  chunks: number;
+  generator: string;
+  agent: string;
+  read_only: boolean;
+};
 
 export type DocumentInfo = {
   doc_id: string;

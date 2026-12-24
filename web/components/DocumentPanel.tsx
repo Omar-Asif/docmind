@@ -9,6 +9,7 @@ type Upload = { id: number; name: string; state: "working" | "done" | "failed"; 
 
 type Props = {
   documents: DocumentInfo[];
+  readOnly: boolean;
   open: boolean;
   onClose(): void;
   onChange(): Promise<void>;
@@ -19,7 +20,7 @@ function describe(doc: DocumentInfo): string {
   return doc.pages > 1 ? `${languages}, ${doc.pages} pages` : languages;
 }
 
-export function DocumentPanel({ documents, open, onClose, onChange }: Props) {
+export function DocumentPanel({ documents, readOnly, open, onClose, onChange }: Props) {
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [dragging, setDragging] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -74,8 +75,8 @@ export function DocumentPanel({ documents, open, onClose, onChange }: Props) {
       data-dragging={dragging}
       aria-label="Documents"
       onDragOver={(e) => {
-        e.preventDefault();
-        setDragging(true);
+        e.preventDefault(); // also stops the browser from opening a dropped file
+        setDragging(!readOnly);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
@@ -83,7 +84,7 @@ export function DocumentPanel({ documents, open, onClose, onChange }: Props) {
       onDrop={(e) => {
         e.preventDefault();
         setDragging(false);
-        void add([...e.dataTransfer.files]);
+        if (!readOnly) void add([...e.dataTransfer.files]);
       }}
     >
       <div className="documents-head">
@@ -93,23 +94,29 @@ export function DocumentPanel({ documents, open, onClose, onChange }: Props) {
         </button>
       </div>
 
-      <input
-        ref={input}
-        type="file"
-        multiple
-        accept={ACCEPT.join(",")}
-        className="visually-hidden"
-        aria-label="Add documents"
-        tabIndex={-1}
-        onChange={(e) => {
-          void add([...(e.target.files ?? [])]);
-          e.target.value = ""; // allow choosing the same file again
-        }}
-      />
-      <button type="button" className="add" onClick={() => input.current?.click()}>
-        {dragging ? "Drop to add" : "Add documents"}
-      </button>
-      <p className="hint">PDF, text or Markdown, up to 20 MB. You can also drop files here.</p>
+      {readOnly ? (
+        <p className="hint">This is a read-only demo. Run DocMind yourself to add documents.</p>
+      ) : (
+        <>
+          <input
+            ref={input}
+            type="file"
+            multiple
+            accept={ACCEPT.join(",")}
+            className="visually-hidden"
+            aria-label="Add documents"
+            tabIndex={-1}
+            onChange={(e) => {
+              void add([...(e.target.files ?? [])]);
+              e.target.value = ""; // allow choosing the same file again
+            }}
+          />
+          <button type="button" className="add" onClick={() => input.current?.click()}>
+            {dragging ? "Drop to add" : "Add documents"}
+          </button>
+          <p className="hint">PDF, text or Markdown, up to 20 MB. You can also drop files here.</p>
+        </>
+      )}
 
       {error && (
         <p className="upload-note" role="alert">
@@ -138,7 +145,7 @@ export function DocumentPanel({ documents, open, onClose, onChange }: Props) {
           <li key={d.doc_id}>
             <span className="name">{d.source}</span>
             <span className="meta">{describe(d)}</span>
-            {confirming === d.doc_id ? (
+            {readOnly ? null : confirming === d.doc_id ? (
               <span className="confirm">
                 <button type="button" onClick={() => void remove(d.doc_id)}>
                   Remove

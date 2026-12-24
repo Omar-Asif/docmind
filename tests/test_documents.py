@@ -159,3 +159,15 @@ def test_missing_vectors_are_re_embedded(service: DocMindService, tmp_path: Path
         again = make_service(tmp_path)
         assert again.query("Sundarbans tiger", mode="dense").citations
         assert len(again.retriever.chunks) == len(service.retriever.chunks)
+
+
+def test_read_only_mode_refuses_changes_but_answers(service: DocMindService) -> None:
+    doc = service.ingest_path(SAMPLE_DIR / "en_sundarbans.md")
+    settings = service.settings.model_copy(update={"read_only": True})
+    with TestClient(create_app(service, settings=settings)) as client:
+        upload = client.post("/ingest", files=[("files", ("a.txt", b"text", "text/plain"))])
+        assert upload.status_code == 403 and "read-only" in upload.json()["detail"]
+        assert client.delete(f"/documents/{doc.doc_id}").status_code == 403
+        assert client.get("/health").json()["read_only"] is True
+        assert client.post("/query", json={"question": "tiger"}).status_code == 200
+    assert len(service.documents()) == 1

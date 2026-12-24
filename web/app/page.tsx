@@ -122,6 +122,7 @@ export default function Home() {
 
       <DocumentPanel
         documents={documents}
+        readOnly={health?.read_only ?? false}
         open={showDocuments}
         onClose={() => setShowDocuments(false)}
         onChange={refresh}

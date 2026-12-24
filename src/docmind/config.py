@@ -58,6 +58,7 @@ class Settings(BaseSettings):
 
     request_log: Path | None = None  # JSONL, one line per request (no question/answer text)
     rate_limit_per_minute: int = 0  # per client IP on the work endpoints; 0 = unlimited
+    read_only: bool = False  # refuse uploads and deletions (public demos)
     preload_dir: Path | None = None  # ingest this folder at startup (demo deployments)
     web_dir: Path = Path("web/out")  # built UI, served at / when it exists
 

@@ -49,14 +49,16 @@ def page(browser: "playwright.Browser") -> Iterator["playwright.Page"]:
 
 
 class _Server:
-    def __init__(self, service: DocMindService, *turns: ChatResponse | Exception):
+    def __init__(
+        self, service: DocMindService, *turns: ChatResponse | Exception, read_only: bool = False
+    ):
         chat = None
         if turns:
             tools = [DocSearchTool(service, top_k=2), CalculatorTool()]
             chat = ChatService(
                 Agent(ScriptedChatLLM(*turns), tools), ConversationStore(), GroundingChecker(None)
             )
-        settings = service.settings.model_copy(update={"web_dir": WEB})
+        settings = service.settings.model_copy(update={"web_dir": WEB, "read_only": read_only})
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
@@ -171,3 +173,14 @@ def test_unreachable_server_is_explained(page: "playwright.Page", tmp_path: Path
         page.unroute("**/health")
         page.get_by_role("button", name="Try again").click()
         playwright.expect(page.get_by_placeholder("Add a document first")).to_be_visible()
+
+
+def test_read_only_demo_hides_document_controls(
+    page: "playwright.Page", service: DocMindService
+) -> None:
+    service.ingest_path(SAMPLE_DIR / "en_sundarbans.md")
+    with _Server(service, read_only=True) as url:
+        page.goto(url)
+        playwright.expect(page.get_by_text("This is a read-only demo.")).to_be_visible()
+        assert page.get_by_role("button", name="Remove").count() == 0
+        assert page.get_by_role("button", name="Add documents").count() == 0
