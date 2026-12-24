@@ -172,6 +172,6 @@ Decisions (and why):
 - `/stats`, the rate limit and chat sessions are per process.
 - **Grounding measures relevance, not entailment.** An on-topic sentence with a wrong detail ("Python 3.0 was released in 2015 by Microsoft" cited to the Python passage) passes. Grounding also checks faithfulness to the *cited* passage, not whether the answer addresses the question. Phase 3's LLM-judge faithfulness and answer-relevance metrics cover both.
 - **Reranking costs ~0.7–0.9 s per query on CPU** for 20 candidates at max_length 512 (0.9 s median in the Phase 3 eval). Options if it matters: fewer candidates, shorter max_length, ONNX backend (`CrossEncoder(backend="onnx")`), or GPU.
-- The first query after a cold start downloads/loads two models (~0.5 GB; ~50 s on first download). Use `--build-arg PRELOAD_MODEL=1` to bake them into the Docker image.
+- The first query after a cold start downloads/loads two models (~0.5 GB; ~50 s on first download). The Docker image already contains them.
 - BM25 index is rebuilt on every ingest (O(N)); fine for small corpora.
 - PDF text keeps the PDF's own line breaks (the chunker handles them, but citations' snippets show them).
