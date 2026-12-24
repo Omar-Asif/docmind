@@ -114,7 +114,7 @@ def _generation(run: EvalRun) -> list[str]:
             _pct(g.faithfulness),
             _pct(g.answer_relevance),
             _pct(g.correctness),
-            _pct(g.language_match),
+            f"{_pct(g.language_match)} / {_pct(g.language_match_cross_lingual)}",
             _pct(g.grounding_pass_rate),
             _pct(g.grounding_agreement) if g.grounding_agreement is not None else "-",
         ]
@@ -122,7 +122,7 @@ def _generation(run: EvalRun) -> list[str]:
     ]
     header = [
         "Pipeline", "judged", "faithfulness %", "relevance %", "correctness %",
-        "same language %", "grounding pass %", "grounding/judge agree %",
+        "same language % (all / cross-lingual)", "grounding pass %", "grounding/judge agree %",
     ]  # fmt: skip
     lines += _table(header, rows)
     lines += [
@@ -131,7 +131,8 @@ def _generation(run: EvalRun) -> list[str]:
         "retrieved passages (answers with no claims count as 1.0).",
         "- **relevance / correctness:** judge scores on 1-5 scales mapped to 0-100 "
         "(correctness compares with the golden reference answer).",
-        "- **same language:** the answer is in the question's language (no LLM involved).",
+        "- **same language:** the answer is in the question's language (no LLM involved); second "
+        "number: only questions whose source document is in the other language.",
         "- **grounding pass / agreement:** the Phase 2 cross-encoder grounding check, and how "
         "often it agrees with the judge on 'fully supported'.",
         "- The judge is an LLM grading LLM output; expect noise of a few points between runs "

@@ -7,7 +7,8 @@ from typing import Literal
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-LLMProvider = Literal["none", "groq", "openai", "gemini"]
+LLMProvider = Literal["none", "groq", "openai", "gemini", "ollama"]
+ReasoningEffort = Literal["none", "low", "medium", "high"]
 
 
 class Settings(BaseSettings):
@@ -44,7 +45,10 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     # Override the provider's endpoint, e.g. a local Ollama/vLLM/LM Studio OpenAI-compatible URL
     llm_base_url: str | None = None
-    llm_timeout_s: float = 30.0
+    # None = 30 s for hosted APIs, 300 s for ollama (CPU inference is slow)
+    llm_timeout_s: float | None = None
+    # Sent as `reasoning_effort` when set; "none" turns thinking off on hybrid models
+    llm_reasoning_effort: ReasoningEffort | None = None
     llm_max_retries: int = 3  # on 429 / 5xx / network errors, with backoff
     # Default for queries that don't set `rewrite`; needs an LLM. Off until Phase 3 measures it.
     query_rewrite: bool = False

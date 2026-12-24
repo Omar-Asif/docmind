@@ -15,7 +15,10 @@ PROVIDERS: dict[str, tuple[str, str]] = {
     "groq": ("https://api.groq.com/openai/v1", "llama-3.1-8b-instant"),
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash-lite"),
+    "ollama": ("http://localhost:11434/v1", "gemma4:e2b"),  # local; needs no key
 }
+DEFAULT_TIMEOUT_S = 30.0
+LOCAL_TIMEOUT_S = 300.0  # CPU inference: a long prompt alone can take a minute
 # Rate limits and transient server errors are retried; other 4xx fail immediately.
 RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
 MAX_RETRY_AFTER_S = 60.0
@@ -33,9 +36,12 @@ class OpenAICompatibleClient:
         max_retries: int = 3,
         backoff_s: float = 2.0,
         sleep: Callable[[float], None] = time.sleep,
+        reasoning_effort: str | None = None,
     ):
         self.model = model
-        self._temperature = temperature
+        self._defaults: dict[str, Any] = {"model": model, "temperature": temperature}
+        if reasoning_effort is not None:
+            self._defaults["reasoning_effort"] = reasoning_effort
         self._max_retries = max_retries
         self._backoff_s = backoff_s
         self._sleep = sleep
@@ -81,7 +87,7 @@ class OpenAICompatibleClient:
 
     def _complete(self, extra: dict[str, Any]) -> tuple[dict[str, Any], dict[str, int]]:
         """POST chat/completions with retries; returns (choices[0].message, usage)."""
-        payload = {"model": self.model, "temperature": self._temperature, **extra}
+        payload = {**self._defaults, **extra}
         for attempt in range(self._max_retries + 1):
             last = attempt == self._max_retries
             try:
@@ -177,8 +183,12 @@ def _parse_tool_call(raw: dict[str, Any]) -> ToolCall:
 def build_llm(
     settings: Settings, temperature: float | None = None
 ) -> OpenAICompatibleClient | None:
-    """None means 'no LLM configured' (no provider or an empty key): extractive fallback."""
+    """None means 'no LLM configured' (no provider, or a hosted one without a key):
+    extractive fallback."""
     key = settings.llm_api_key.get_secret_value().strip() if settings.llm_api_key else ""
+    local = settings.llm_provider == "ollama"
+    if local:
+        key = key or "ollama"  # ignored by the server, but the header must not be empty
     if settings.llm_provider == "none" or not key:
         return None
     base_url, default_model = PROVIDERS[settings.llm_provider]
@@ -186,7 +196,8 @@ def build_llm(
         settings.llm_base_url or base_url,
         key,
         settings.llm_model or default_model,
-        settings.llm_timeout_s,
+        settings.llm_timeout_s or (LOCAL_TIMEOUT_S if local else DEFAULT_TIMEOUT_S),
         temperature=0.1 if temperature is None else temperature,
         max_retries=settings.llm_max_retries,
+        reasoning_effort=settings.llm_reasoning_effort,
     )

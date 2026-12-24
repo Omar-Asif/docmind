@@ -7,6 +7,7 @@ from pydantic import SecretStr
 from docmind.chunking import Chunk
 from docmind.config import Settings
 from docmind.llm import (
+    PROVIDERS,
     AnswerGenerator,
     LLMError,
     OpenAICompatibleClient,
@@ -14,6 +15,7 @@ from docmind.llm import (
     build_messages,
     cited_markers,
 )
+from docmind.llm.openai_compat import LOCAL_TIMEOUT_S
 from docmind.retrieval import ScoredChunk
 from tests.conftest import FakeLLM
 
@@ -199,3 +201,30 @@ def test_build_llm_from_settings() -> None:
     )
     assert local is not None and local.model == "qwen2.5:3b"
     assert str(local._http.base_url) == "http://localhost:11434/v1/"
+
+
+def test_ollama_needs_no_key_and_gets_a_long_timeout() -> None:
+    llm = build_llm(Settings(_env_file=None, llm_provider="ollama"))  # type: ignore[call-arg]
+    assert llm is not None and llm.model == PROVIDERS["ollama"][1]
+    assert str(llm._http.base_url) == "http://localhost:11434/v1/"
+    assert llm._http.timeout.read == LOCAL_TIMEOUT_S
+
+
+@pytest.mark.parametrize("effort", [None, "none"])
+def test_reasoning_effort_is_sent_only_when_set(effort: str | None) -> None:
+    bodies: list[dict[str, object]] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(req.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
+
+    client = OpenAICompatibleClient(
+        "https://x.test/v1",
+        "k",
+        "m",
+        transport=httpx.MockTransport(handler),
+        reasoning_effort=effort,
+    )
+    client.generate([{"role": "user", "content": "q"}])
+    assert bodies[0].get("reasoning_effort") == effort
+    assert ("reasoning_effort" in bodies[0]) == (effort is not None)
