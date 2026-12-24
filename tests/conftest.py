@@ -106,7 +106,13 @@ class FakeReranker:
 def make_service(
     tmp_path: Path, llm: LLMClient | None = None, reranker: Reranker | None = None
 ) -> DocMindService:
-    settings = Settings(_env_file=None, chunk_size=300, chunk_overlap=50, top_k=3)  # type: ignore[call-arg]
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        chunk_size=300,
+        chunk_overlap=50,
+        top_k=3,
+        web_dir=tmp_path / "no-web",  # don't depend on whether the UI was built locally
+    )
     store = InMemoryVectorStore.load(tmp_path, 256)
     return DocMindService(
         HashingEmbedder(256), store, llm, settings, persist_dir=tmp_path, reranker=reranker

@@ -31,7 +31,18 @@ def test_build_messages_numbers_passages() -> None:
     msgs = build_messages("When?", _ctx())
     assert msgs[0]["role"] == "system"
     assert "[1] (source: a.md, page 1)" in msgs[1]["content"]
-    assert msgs[1]["content"].endswith("Question: When?")
+    assert msgs[1]["content"].endswith("Question: When?\n\nAnswer in English.")
+
+
+@pytest.mark.parametrize(
+    ("question", "language"), [("When did it open?", "English"), ("কবে উদ্বোধন হয়?", "Bangla")]
+)
+def test_answer_language_follows_the_question_not_the_passages(
+    question: str, language: str
+) -> None:
+    context = _ctx("Padma Bridge") + _ctx("২০২২ সালের ২৫ জুন সেতুটি উদ্বোধন করা হয়")
+    user = build_messages(question, context)[1]["content"]
+    assert user.endswith(f"Answer in {language}.")
 
 
 def test_cited_markers() -> None:

@@ -55,6 +55,14 @@ def test_direct_answer_without_tools(docs: DocMindService) -> None:
     assert "- doc_search:" in messages[0]["content"] and "- calculator:" in messages[0]["content"]
     assert [t["name"] for t in tools] == ["doc_search", "calculator"]
     assert messages[-1] == {"role": "user", "content": "hi"}
+    assert "Answer in English" in messages[0]["content"]
+
+
+def test_agent_is_told_the_language_of_the_latest_message(docs: DocMindService) -> None:
+    llm = ScriptedChatLLM(reply("ঠিক আছে।"))
+    history = [Turn(question="When did the Padma Bridge open?", answer="In June 2022.")]
+    _agent(llm, docs).run("এটি কত লম্বা?", history)
+    assert "Answer in Bangla" in llm.requests[0][0][0]["content"]
 
 
 def test_tool_round_trip_with_citations(docs: DocMindService) -> None:

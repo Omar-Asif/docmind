@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from docmind.agent.memory import Turn
 from docmind.agent.sources import Source, SourceRegistry
 from docmind.agent.tools import Tool, ToolError, spec
-from docmind.llm import ChatMessage, ChatResponse, ToolCall, ToolChatClient
+from docmind.llm import ChatMessage, ChatResponse, ToolCall, ToolChatClient, answer_language
 
 log = logging.getLogger(__name__)
 
@@ -28,7 +28,8 @@ the user's documents take priority over general knowledge.
 - Every tool result is numbered [n]. After each sentence, cite the results it relies on, \
 e.g. [2] or [1][3].
 - Base factual statements only on tool results. If they do not contain the answer, say so.
-- Answer in the language of the user's latest message. Be concise."""
+- Answer in {language}, the language of the user's latest message, even when the tool results \
+are in another language. Be concise."""
 
 FINAL_NUDGE = (
     "Tool budget exhausted. Answer now using only the tool results above, with citations, "
@@ -85,11 +86,15 @@ class Agent:
             if t.requires is None or t.requires in done or t.requires not in self.tools
         ]
 
-    def _system(self) -> ChatMessage:
+    def _system(self, question: str) -> ChatMessage:
         tools = "\n".join(f"- {t.name}: {t.description}" for t in self.tools.values())
         return {
             "role": "system",
-            "content": SYSTEM_PROMPT.format(today=self._today().isoformat(), tools=tools),
+            "content": SYSTEM_PROMPT.format(
+                today=self._today().isoformat(),
+                tools=tools,
+                language=answer_language(question),
+            ),
         }
 
     def _run_tool(
@@ -126,7 +131,7 @@ class Agent:
         history: Sequence[Turn] = (),
         observer: Observer | None = None,
     ) -> AgentResult:
-        messages: list[ChatMessage] = [self._system()]
+        messages: list[ChatMessage] = [self._system(question)]
         for turn in history:
             messages += [
                 {"role": "user", "content": turn.question},
