@@ -138,24 +138,48 @@ class DocMindService:
     # ---- persistence -------------------------------------------------------------------
 
     def _load_chunks(self) -> None:
+        if isinstance(self._store, QdrantVectorStore):
+            self._load_from_qdrant(self._store)
+            return
         if self._persist_dir is None or not (self._persist_dir / CHUNKS_FILE).exists():
             return
         lines = (self._persist_dir / CHUNKS_FILE).read_text("utf-8").splitlines()
         chunks = [Chunk.model_validate_json(line) for line in lines if line.strip()]
-        if self._store.count() != len(chunks):
-            log.warning("Index out of sync (%d vectors, %d chunks); starting empty.",
-                        self._store.count(), len(chunks))  # fmt: skip
-            return
+        if isinstance(self._store, InMemoryVectorStore):
+            stored = self._store.ids
+            if sorted(stored) != sorted(c.chunk_id for c in chunks):
+                # e.g. the process died between the two writes, or the embedder changed
+                log.warning("Vectors do not match the %d stored chunks: re-embedding", len(chunks))
+                self._store.delete(stored)
+                self.retriever.add(chunks)
+                self._persist()
+                return
         self.retriever.load_chunks(chunks)
 
+    def _load_from_qdrant(self, store: QdrantVectorStore) -> None:
+        payloads = store.payloads()
+        chunks = [Chunk.model_validate(p) for p in payloads if "text" in p]
+        if len(chunks) < len(payloads):
+            log.warning(
+                "%d vectors in Qdrant have no text (written by an older version); "
+                "ingest those documents again",
+                len(payloads) - len(chunks),
+            )
+        # Qdrant returns points in id order, which is random here
+        self.retriever.load_chunks(
+            sorted(chunks, key=lambda c: (c.source, c.doc_id, c.chunk_index))
+        )
+
     def _persist(self) -> None:
-        if self._persist_dir is None:
+        if self._persist_dir is None or not isinstance(self._store, InMemoryVectorStore):
             return
         self._persist_dir.mkdir(parents=True, exist_ok=True)
         lines = (json.dumps(c.model_dump(), ensure_ascii=False) for c in self.retriever.chunks)
-        (self._persist_dir / CHUNKS_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8")
-        if isinstance(self._store, InMemoryVectorStore):
-            self._store.save(self._persist_dir)
+        # Write then rename, so a crash cannot leave half a file behind
+        temp = self._persist_dir / f"{CHUNKS_FILE}.tmp"
+        temp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        temp.replace(self._persist_dir / CHUNKS_FILE)
+        self._store.save(self._persist_dir)
 
     # ---- ingestion ---------------------------------------------------------------------
 

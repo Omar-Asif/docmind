@@ -51,7 +51,7 @@ class HybridRetriever:
         if not new:
             return
         vectors = self._embedder.embed_documents([c.text for c in new])
-        self._store.add([c.chunk_id for c in new], vectors)
+        self._store.add([c.chunk_id for c in new], vectors, [c.model_dump() for c in new])
         self.load_chunks(new)
 
     def remove_doc(self, doc_id: str) -> bool:

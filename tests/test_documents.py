@@ -11,6 +11,7 @@ from qdrant_client import QdrantClient
 
 from docmind.api.app import create_app
 from docmind.config import Settings
+from docmind.embeddings import HashingEmbedder
 from docmind.ingest import DocumentError, load_bytes
 from docmind.retrieval import InMemoryVectorStore, QdrantVectorStore, VectorStore
 from docmind.service import DocMindService
@@ -114,3 +115,47 @@ def test_search_while_documents_change(service: DocMindService) -> None:
     for t in threads:
         t.join()
     assert errors == []
+
+
+def _qdrant_service(client: QdrantClient, tmp_path: Path) -> DocMindService:
+    settings = Settings(_env_file=None, chunk_size=300, chunk_overlap=50)  # type: ignore[call-arg]
+    store = QdrantVectorStore(client, "docs", 256)
+    return DocMindService(HashingEmbedder(256), store, None, settings, tmp_path)
+
+
+def test_qdrant_alone_restores_the_index(tmp_path: Path) -> None:
+    """Regression: with the index folder gone but Qdrant intact, every later restart found a
+    count mismatch and silently started empty."""
+    client = QdrantClient(":memory:")
+    first = _qdrant_service(client, tmp_path / "a")
+    for name in ("en_sundarbans.md", "bn_padma_bridge.md"):
+        first.ingest_path(SAMPLE_DIR / name)
+
+    second = _qdrant_service(client, tmp_path / "b")
+    assert [d.source for d in second.documents()] == ["bn_padma_bridge.md", "en_sundarbans.md"]
+    assert second.query("পদ্মা সেতু", mode="bm25").citations[0].source == "bn_padma_bridge.md"
+    assert second.ingest_path(SAMPLE_DIR / "en_sundarbans.md").skipped
+    second.delete_document(second.documents()[0].doc_id)
+    assert len(_qdrant_service(client, tmp_path / "c").documents()) == 1
+
+
+def test_qdrant_points_from_older_versions_are_replaced_on_ingest(tmp_path: Path) -> None:
+    client = QdrantClient(":memory:")
+    first = _qdrant_service(client, tmp_path)
+    first.ingest_path(SAMPLE_DIR / "en_sundarbans.md")
+    ids = [c.chunk_id for c in first.retriever.chunks]
+    QdrantVectorStore(client, "docs", 256).add(ids, np.ones((len(ids), 256), np.float32))
+
+    upgraded = _qdrant_service(client, tmp_path)
+    assert upgraded.documents() == []
+    assert upgraded.ingest_path(SAMPLE_DIR / "en_sundarbans.md").chunks == len(ids)
+    assert len(_qdrant_service(client, tmp_path).retriever.chunks) == len(ids)
+
+
+def test_missing_vectors_are_re_embedded(service: DocMindService, tmp_path: Path) -> None:
+    service.ingest_path(SAMPLE_DIR / "en_sundarbans.md")
+    (tmp_path / "vectors.npy").unlink()
+    for _ in range(2):  # repaired once, then loaded normally
+        again = make_service(tmp_path)
+        assert again.query("Sundarbans tiger", mode="dense").citations
+        assert len(again.retriever.chunks) == len(service.retriever.chunks)
