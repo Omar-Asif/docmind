@@ -2,7 +2,7 @@
 
 ## Current status
 - **Phase:** 0-6 complete except the public deployment. Work is on branch `phase-5-6`, not yet merged to `main`.
-- **Next step:** open a pull request from `phase-5-6` and check that CI is green. The `docker` job matters most: it is the first time the image is *run* (see Environment notes). Merge, then deploy with `docs/DEPLOY.md` and add the public URL to the README.
+- **Next step:** review and merge [pull request #1](https://github.com/Omar-Asif/docmind/pull/1) (CI is green). Then deploy with `docs/DEPLOY.md`, run `scripts/smoke_test.py` on the public URL and add the link to the README.
 - **After that:** see "Ideas after 1.0" in ROADMAP. An agent evaluation is the most valuable one.
 - **Remote:** https://github.com/Omar-Asif/docmind (`origin`, branch `main`).
 
@@ -157,7 +157,7 @@ Decisions (and why):
 ## Environment notes
 - `uv` is not on PATH: run it as `py -3.13 -m uv ...` (installed with `py -3.13 -m pip install --user uv`; Python 3.11.18 via `uv python install 3.11`).
 - `python` on PATH is an MSYS2 interpreter, so use `py -3.13`, `uv run` or `.venv\Scripts\python.exe`.
-- Docker is not installed on the Windows machine, and the workspace used on 2026-12-25 could not reach Docker Hub, so the new image has **not been built or run yet**. The CI `docker` job does both. The Qdrant backend itself was tested against real 1.12, 1.17 and 1.20 servers.
+- Docker is not installed on the Windows machine. CI builds and *runs* the image on every pull request: alone and offline (1.1 GiB when idle; about 1.9 GB after some use), and with Qdrant across a restart. The Qdrant backend was also tested against real 1.12, 1.17 and 1.20 servers.
 - `gh` CLI not installed; check CI on the Actions page or via the README badge (the unauthenticated GitHub API was rate-limited from this IP).
 - Pushing: Git Credential Manager here also holds a login for another GitHub account (`TMAn1An`). The remote URL is pinned to `https://Omar-Asif@github.com/...` so pushes use the Omar-Asif login.
 - On Windows the HF cache warns about symlinks (harmless; set `HF_HUB_DISABLE_SYMLINKS_WARNING=1`).
