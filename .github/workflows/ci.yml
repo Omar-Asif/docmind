@@ -5,9 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+# A new push replaces the run for the previous one
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -34,6 +40,7 @@ jobs:
     # Publishes the number behind the README badge to the `badges` branch (shields.io reads it).
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: test
     permissions:
       contents: write
@@ -56,6 +63,7 @@ jobs:
   eval-smoke:
     # 10 golden questions through the real E5 + cross-encoder; fails if retrieval regresses.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: test
     steps:
       - uses: actions/checkout@v4
@@ -84,6 +92,7 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -109,6 +118,7 @@ jobs:
   docker:
     # Builds the image, then runs it: alone (offline, models baked in) and with Qdrant.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: test
     steps:
       - uses: actions/checkout@v4

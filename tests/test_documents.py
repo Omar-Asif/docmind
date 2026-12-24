@@ -1,7 +1,8 @@
 """Document management: list, delete, unreadable files, start-up corpus, concurrency."""
 
+import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import numpy as np
@@ -92,29 +93,45 @@ def test_web_ui_is_served_without_shadowing_the_api(
         assert client.get("/").status_code == 404
 
 
+@pytest.fixture
+def eager_thread_switching() -> Iterator[None]:
+    """Switch threads every 10 us instead of 5 ms, so races show up in a short test."""
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-5)
+    yield
+    sys.setswitchinterval(interval)
+
+
+@pytest.mark.usefixtures("eager_thread_switching")
 def test_search_while_documents_change(service: DocMindService) -> None:
     service.ingest_path(SAMPLE_DIR / "en_sundarbans.md")
     path = SAMPLE_DIR / "bn_padma_bridge.md"
     errors: list[Exception] = []
+    searches = 0
     stop = threading.Event()
 
     def search() -> None:
-        while not stop.is_set():
+        nonlocal searches
+        # wait(), not a busy loop: spinning threads starve the writer of the GIL, which made
+        # this test take minutes on CI
+        while not stop.wait(0.0005):
             try:
                 service.search("Sundarbans tiger পদ্মা সেতু")
+                searches += 1
             except Exception as e:
                 errors.append(e)
                 return
 
-    threads = [threading.Thread(target=search) for _ in range(3)]
+    threads = [threading.Thread(target=search, daemon=True) for _ in range(2)]
     for t in threads:
         t.start()
-    for _ in range(8):
+    for _ in range(100):
         service.delete_document(service.ingest_path(path).doc_id)
     stop.set()
     for t in threads:
-        t.join()
+        t.join(timeout=10)
     assert errors == []
+    assert searches >= 20  # they really did overlap
 
 
 def _qdrant_service(client: QdrantClient, tmp_path: Path) -> DocMindService:

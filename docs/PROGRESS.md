@@ -25,6 +25,7 @@ Bugs found by running things for real:
 - **Unreadable PDFs returned 500**; now 422 with the reason.
 - **The UI crashed after the first question** in current Chrome: `scrollIntoView()` returns a promise, and React called it as an effect cleanup. Types and unit tests missed it, hence the browser tests.
 - **The agent returned a blank answer as a success** (`gemma4:e4b` after a tool call). It is asked once more, then the request fails clearly.
+- **The new concurrency test hung CI** (minutes instead of seconds): threads searching in a busy loop starved the writer of the GIL. They now pause, and a 10 us switch interval keeps the test sharp: with the race put back it fails 10 times out of 10.
 - **A refusal that offered a Wikipedia search was flagged** as two unsupported claims.
 
 Decisions (and why):
