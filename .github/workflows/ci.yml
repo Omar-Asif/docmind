@@ -5,9 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+# A new push replaces the run for the previous one
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -22,11 +28,42 @@ jobs:
       - name: Type check
         run: uv run mypy
       - name: Test
-        run: uv run pytest -m "not slow" --cov=docmind --cov-report=term-missing
+        run: >
+          uv run pytest -m "not slow and not e2e"
+          --cov=docmind --cov-report=term-missing --cov-report=json --cov-fail-under=90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.json
+
+  coverage-badge:
+    # Publishes the number behind the README badge to the `badges` branch (shields.io reads it).
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: test
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+      - name: Publish
+        run: |
+          pct=$(python3 -c "import json; print(int(json.load(open('coverage.json'))['totals']['percent_covered']))")
+          git switch --orphan badges
+          echo "{\"schemaVersion\": 1, \"label\": \"coverage\", \"message\": \"${pct}%\", \"color\": \"brightgreen\"}" > coverage-badge.json
+          git add coverage-badge.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Update coverage badge"
+          git push --force origin badges
 
   eval-smoke:
     # 10 golden questions through the real E5 + cross-encoder; fails if retrieval regresses.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: test
     steps:
       - uses: actions/checkout@v4
@@ -53,10 +90,54 @@ jobs:
           name: eval-smoke
           path: eval-smoke.*
 
-  docker:
+  web:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install, test, build
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npm run typecheck
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group e2e
+      - run: uv run --frozen --group e2e playwright install --with-deps chromium
+      - name: UI tests in a real browser
+        run: uv run --frozen --group e2e pytest -m e2e
+
+  docker:
+    # Builds the image, then runs it: alone (offline, models baked in) and with Qdrant.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: test
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t docmind:ci .
+        run: docker compose build
+      - name: Run the container alone
+        run: |
+          docker run -d --name solo -p 9000:9000 -e PORT=9000 -e HF_HUB_OFFLINE=1 \
+            -e DOCMIND_PRELOAD_DIR=data/sample docmind-api
+          python3 scripts/smoke_test.py http://localhost:9000 --wait 120 || (docker logs solo; exit 1)
+          docker stats --no-stream solo
+          docker rm -f solo
+      - name: Run the stack with Qdrant, and check that data survives a restart
+        run: |
+          docker compose up -d
+          python3 scripts/smoke_test.py http://localhost:8000 --wait 120 \
+            || (docker compose logs; exit 1)
+          curl -fsS -F "files=@data/sample/en_sundarbans.md" localhost:8000/ingest
+          docker compose down
+          docker compose up -d
+          python3 scripts/smoke_test.py http://localhost:8000 --wait 120
+          curl -fsS localhost:8000/documents | grep en_sundarbans.md

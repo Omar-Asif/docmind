@@ -20,8 +20,9 @@ def cited_markers(answer: str) -> set[int]:
     return {int(m) for m in _MARKER_RE.findall(answer)}
 
 
-def extractive_answer(contexts: Sequence[ScoredChunk], max_chars: int = 500) -> str:
-    """Fallback when no LLM is configured: quote the top passage."""
+def extractive_answer(contexts: Sequence[ScoredChunk], max_chars: int = 1000) -> str:
+    """Fallback when no LLM is configured: quote the top passage. The limit exceeds the default
+    chunk size, so the sentence that made the passage rank first is not cut off."""
     text = contexts[0].chunk.text
     snippet = text if len(text) <= max_chars else text[:max_chars].rsplit(" ", 1)[0] + " …"
     return f"(Extractive mode: no LLM configured.) {snippet} [1]"

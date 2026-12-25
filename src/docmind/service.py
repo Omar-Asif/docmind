@@ -26,6 +26,7 @@ from docmind.retrieval import (
     VectorStore,
 )
 from docmind.retrieval import rerank as _rerank
+from docmind.telemetry import Usage, track_usage
 
 log = logging.getLogger(__name__)
 CHUNKS_FILE = "chunks.jsonl"
@@ -38,6 +39,14 @@ class IngestResult(BaseModel):
     skipped: bool = False
 
 
+class DocumentInfo(BaseModel):
+    doc_id: str
+    source: str
+    chunks: int
+    pages: int  # highest page number with text
+    langs: list[str]
+
+
 class Citation(BaseModel):
     marker: int
     cited: bool
@@ -45,7 +54,8 @@ class Citation(BaseModel):
     source: str
     page: int
     score: float
-    snippet: str
+    snippet: str  # start of the passage
+    text: str  # the whole passage, as the LLM saw it
 
 
 class QueryResult(BaseModel):
@@ -58,6 +68,7 @@ class QueryResult(BaseModel):
     grounding: GroundingReport | None  # None for extractive answers or when disabled
     latency_ms: float
     timings_ms: dict[str, float]
+    usage: Usage = Usage()
 
 
 class SearchResult(BaseModel):
@@ -127,24 +138,48 @@ class DocMindService:
     # ---- persistence -------------------------------------------------------------------
 
     def _load_chunks(self) -> None:
+        if isinstance(self._store, QdrantVectorStore):
+            self._load_from_qdrant(self._store)
+            return
         if self._persist_dir is None or not (self._persist_dir / CHUNKS_FILE).exists():
             return
         lines = (self._persist_dir / CHUNKS_FILE).read_text("utf-8").splitlines()
         chunks = [Chunk.model_validate_json(line) for line in lines if line.strip()]
-        if self._store.count() != len(chunks):
-            log.warning("Index out of sync (%d vectors, %d chunks); starting empty.",
-                        self._store.count(), len(chunks))  # fmt: skip
-            return
+        if isinstance(self._store, InMemoryVectorStore):
+            stored = self._store.ids
+            if sorted(stored) != sorted(c.chunk_id for c in chunks):
+                # e.g. the process died between the two writes, or the embedder changed
+                log.warning("Vectors do not match the %d stored chunks: re-embedding", len(chunks))
+                self._store.delete(stored)
+                self.retriever.add(chunks)
+                self._persist()
+                return
         self.retriever.load_chunks(chunks)
 
+    def _load_from_qdrant(self, store: QdrantVectorStore) -> None:
+        payloads = store.payloads()
+        chunks = [Chunk.model_validate(p) for p in payloads if "text" in p]
+        if len(chunks) < len(payloads):
+            log.warning(
+                "%d vectors in Qdrant have no text (written by an older version); "
+                "ingest those documents again",
+                len(payloads) - len(chunks),
+            )
+        # Qdrant returns points in id order, which is random here
+        self.retriever.load_chunks(
+            sorted(chunks, key=lambda c: (c.source, c.doc_id, c.chunk_index))
+        )
+
     def _persist(self) -> None:
-        if self._persist_dir is None:
+        if self._persist_dir is None or not isinstance(self._store, InMemoryVectorStore):
             return
         self._persist_dir.mkdir(parents=True, exist_ok=True)
         lines = (json.dumps(c.model_dump(), ensure_ascii=False) for c in self.retriever.chunks)
-        (self._persist_dir / CHUNKS_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8")
-        if isinstance(self._store, InMemoryVectorStore):
-            self._store.save(self._persist_dir)
+        # Write then rename, so a crash cannot leave half a file behind
+        temp = self._persist_dir / f"{CHUNKS_FILE}.tmp"
+        temp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        temp.replace(self._persist_dir / CHUNKS_FILE)
+        self._store.save(self._persist_dir)
 
     # ---- ingestion ---------------------------------------------------------------------
 
@@ -162,6 +197,29 @@ class DocMindService:
 
     def ingest_path(self, path: Path) -> IngestResult:
         return self.ingest_document(load_path(path))
+
+    def documents(self) -> list[DocumentInfo]:
+        """Indexed documents in ingestion order."""
+        by_doc: dict[str, list[Chunk]] = {}
+        for c in self.retriever.chunks:
+            by_doc.setdefault(c.doc_id, []).append(c)
+        return [
+            DocumentInfo(
+                doc_id=doc_id,
+                source=chunks[0].source,
+                chunks=len(chunks),
+                pages=max(c.page for c in chunks),
+                langs=sorted({c.lang for c in chunks}),
+            )
+            for doc_id, chunks in by_doc.items()
+        ]
+
+    def delete_document(self, doc_id: str) -> bool:
+        with self._lock:
+            removed = self.retriever.remove_doc(doc_id)
+            if removed:
+                self._persist()
+        return removed
 
     # ---- query -------------------------------------------------------------------------
 
@@ -208,6 +266,19 @@ class DocMindService:
     ) -> QueryResult:
         """`None` flags fall back to defaults: rerank if a reranker is configured, rewrite per
         `settings.query_rewrite` (both are no-ops when the component is missing)."""
+        with track_usage() as meter:
+            result = self._query(question, top_k, mode, rerank, rewrite)
+        result.usage = meter.summary()
+        return result
+
+    def _query(
+        self,
+        question: str,
+        top_k: int | None,
+        mode: RetrievalMode,
+        rerank: bool | None,
+        rewrite: bool | None,
+    ) -> QueryResult:
         timer = _Timer()
         found = self.search(question, top_k, mode, rerank, rewrite, timer)
         contexts = found.contexts
@@ -229,6 +300,7 @@ class DocMindService:
                 page=c.chunk.page,
                 score=round(c.score, 4),
                 snippet=c.chunk.text[:300],
+                text=c.chunk.text,
             )
             for i, c in enumerate(contexts, 1)
         ]

@@ -9,7 +9,7 @@ from docmind.llm.base import (
 )
 from docmind.llm.generator import AnswerGenerator, cited_markers
 from docmind.llm.openai_compat import PROVIDERS, OpenAICompatibleClient, build_llm
-from docmind.llm.prompts import build_messages
+from docmind.llm.prompts import answer_language, build_messages
 from docmind.llm.rewriter import REWRITE_SYSTEM_PROMPT, QueryRewriter, parse_rewrites
 
 __all__ = [
@@ -25,6 +25,7 @@ __all__ = [
     "QueryRewriter",
     "ToolCall",
     "ToolChatClient",
+    "answer_language",
     "build_llm",
     "build_messages",
     "cited_markers",

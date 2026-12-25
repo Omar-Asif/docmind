@@ -63,9 +63,11 @@ def main() -> int:
             print(f"  [{s.marker}] {s.kind}: {s.title}")
         g = result.grounding
         grounding = f"{g.flagged} flagged of {len(g.claims)} claims" if g else "n/a"
-        tokens = result.usage.get("total_tokens", "?")
+        usage = result.usage
+        cost = "?" if usage.cost_usd is None else f"${usage.cost_usd:.5f}"
         print(
-            f"  grounding: {grounding} | {result.llm_calls} LLM calls | {tokens} tokens | "
+            f"  grounding: {grounding} | {usage.llm_calls} LLM calls | "
+            f"{usage.total_tokens} tokens | {cost} | "
             f"{result.latency_ms:.0f} ms"
         )
     return 0

@@ -127,12 +127,36 @@ def test_evaluate_generation_with_fakes(tmp_path: Path) -> None:
     assert report.faithfulness == 1.0
     assert report.answer_relevance == 1.0 and report.correctness == 0.5
     assert report.language_match == pytest.approx(2 / 3)  # English answer to the bn question
+    crossing = [r for r in report.items if r.cross_lingual]
+    assert report.language_match_cross_lingual == pytest.approx(
+        sum(r.language_match for r in crossing) / len(crossing)
+    )
     assert report.grounding_pass_rate == 1.0 and report.grounding_agreement == 1.0
 
     failing = evaluate_generation(
         svc, items[:1], Judge(JudgeLLM('{"claims": []}', "raise")), name="err"
     )
     assert failing.judged == 0 and failing.items[0].judge_error == "quota"
+
+
+def test_all_answers_are_generated_before_judging(tmp_path: Path) -> None:
+    """Interleaving would make a local server swap models twice per question."""
+    order: list[str] = []
+
+    class Generator(FakeLLM):
+        def generate(self, messages: list[Message]) -> str:
+            order.append("answer")
+            return super().generate(messages)
+
+    class Grader(JudgeLLM):
+        def generate(self, messages: list[Message]) -> str:
+            order.append("judge")
+            return super().generate(messages)
+
+    svc = make_service(tmp_path, llm=Generator())
+    svc.ingest_path(SAMPLE_DIR / "en_sundarbans.md")
+    evaluate_generation(svc, GOLDEN[:2], Judge(Grader('{"claims": []}')), name="order")
+    assert order == ["answer"] * 2 + ["judge"] * 4
 
 
 def test_evaluate_generation_requires_llm(tmp_path: Path) -> None:

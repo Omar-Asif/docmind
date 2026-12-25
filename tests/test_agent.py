@@ -17,7 +17,7 @@ from docmind.agent import (
     SourceRegistry,
     Turn,
 )
-from docmind.agent.agent import FINAL_NUDGE
+from docmind.agent.agent import EMPTY_NUDGE, FINAL_NUDGE
 from docmind.api.app import create_app
 from docmind.grounding import GroundingChecker
 from docmind.llm import LLMError, OpenAICompatibleClient
@@ -55,6 +55,14 @@ def test_direct_answer_without_tools(docs: DocMindService) -> None:
     assert "- doc_search:" in messages[0]["content"] and "- calculator:" in messages[0]["content"]
     assert [t["name"] for t in tools] == ["doc_search", "calculator"]
     assert messages[-1] == {"role": "user", "content": "hi"}
+    assert "Answer in English" in messages[0]["content"]
+
+
+def test_agent_is_told_the_language_of_the_latest_message(docs: DocMindService) -> None:
+    llm = ScriptedChatLLM(reply("ঠিক আছে।"))
+    history = [Turn(question="When did the Padma Bridge open?", answer="In June 2022.")]
+    _agent(llm, docs).run("এটি কত লম্বা?", history)
+    assert "Answer in Bangla" in llm.requests[0][0][0]["content"]
 
 
 def test_tool_round_trip_with_citations(docs: DocMindService) -> None:
@@ -253,3 +261,86 @@ def test_chat_api_without_llm(docs: DocMindService) -> None:
         assert client.get("/health").json()["agent"] == "disabled"
         resp = client.post("/chat", json={"message": "hi"})
         assert resp.status_code == 503 and "needs an LLM" in resp.json()["detail"]
+
+
+def _events(body: str) -> list[tuple[str, dict[str, Any]]]:
+    out = []
+    for block in body.strip().split("\n\n"):
+        event, data = block.split("\n", 1)
+        out.append((event.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
+    return out
+
+
+def test_chat_stream_reports_tools_then_the_result(docs: DocMindService) -> None:
+    llm = ScriptedChatLLM(
+        calls(("doc_search", {"query": "পদ্মা সেতু"}), ("calculator", {"expression": "1/0"})),
+        reply("It opened in 2022 [1]."),
+        LLMError("provider down"),
+        RuntimeError("bug with internals"),
+    )
+    chat = ChatService(_agent(llm, docs), ConversationStore())
+    with TestClient(create_app(docs, chat)) as client:
+        resp = client.post("/chat/stream", json={"message": "When did it open?"})
+        assert resp.headers["content-type"].startswith("text/event-stream")
+        assert "পদ্মা" in resp.text  # readable UTF-8, not \u escapes
+        events = _events(resp.text)
+        assert [e for e, _ in events] == [
+            "tool_start", "tool_end", "tool_start", "tool_end", "result",
+        ]  # fmt: skip
+        assert events[0][1]["tool"] == "doc_search" and events[1][1]["ok"]
+        assert not events[3][1]["ok"]
+        sid = events[-1][1]["session_id"]
+        assert len(client.get(f"/chat/{sid}").json()["turns"]) == 1  # same memory as /chat
+
+        failed = _events(client.post("/chat/stream", json={"message": "x"}).text)
+        assert failed == [("error", {"detail": "provider down"})]
+        crashed = _events(client.post("/chat/stream", json={"message": "x"}).text)
+        assert crashed == [("error", {"detail": "Internal error"})]  # no internals leaked
+        stats = client.get("/stats").json()["/chat/stream"]
+        assert (stats["requests"], stats["errors"]) == (3, 2)
+
+
+def test_streamed_chat_is_metered(docs: DocMindService) -> None:
+    """The agent runs on a worker thread; its tokens must still reach the request log."""
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        usage = {"prompt_tokens": 20, "completion_tokens": 4, "total_tokens": 24}
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": "Hi."}}], "usage": usage}
+        )
+
+    llm = OpenAICompatibleClient(
+        "https://x.test/v1", "k", "m", transport=httpx.MockTransport(handler)
+    )
+    chat = ChatService(Agent(llm, [CalculatorTool()]), ConversationStore())
+    with TestClient(create_app(docs, chat)) as client:
+        events = _events(client.post("/chat/stream", json={"message": "hi"}).text)
+        assert events[-1][1]["usage"]["total_tokens"] == 24
+        assert client.get("/stats").json()["/chat/stream"]["total_tokens"] == 24
+
+
+def test_chat_stream_without_llm_is_503(docs: DocMindService) -> None:
+    with TestClient(create_app(docs)) as client:
+        assert client.post("/chat/stream", json={"message": "hi"}).status_code == 503
+
+
+def test_empty_answer_is_asked_for_once_more(docs: DocMindService) -> None:
+    llm = ScriptedChatLLM(
+        calls(("calculator", {"expression": "6.15 * 0.621371"})),
+        reply(""),
+        reply("About 3.82 miles [1]."),
+    )
+    result = _agent(llm, docs).run("How long is it in miles?")
+    assert result.answer == "About 3.82 miles [1]." and result.llm_calls == 3
+    assert not result.hit_step_limit
+    messages, tools = llm.requests[2]
+    assert messages[-1] == {"role": "user", "content": EMPTY_NUDGE} and tools == []
+
+
+def test_a_blank_answer_is_an_error_and_is_not_remembered(docs: DocMindService) -> None:
+    llm = ScriptedChatLLM(reply("ok"), reply(" "), reply(""))
+    chat = ChatService(_agent(llm, docs), ConversationStore())
+    sid = chat.chat("hi").session_id
+    with pytest.raises(LLMError, match="empty answer"):
+        chat.chat("again", sid)
+    assert len(chat.history(sid) or []) == 1

@@ -10,19 +10,20 @@ from docmind.textutils import tokenize
 
 class BM25Index:
     def __init__(self) -> None:
-        self._ids: list[str] = []
-        self._bm25: BM25Okapi | None = None
+        # One attribute, swapped atomically: searches run on other threads during a rebuild.
+        self._index: tuple[list[str], BM25Okapi] | None = None
 
     def build(self, ids: Sequence[str], texts: Sequence[str]) -> None:
         """(Re)build from the full corpus; rank_bm25 has no incremental add."""
-        self._ids = list(ids)
         corpus = [tokenize(t, drop_stopwords=True) for t in texts]
-        self._bm25 = BM25Okapi(corpus) if corpus else None
+        self._index = (list(ids), BM25Okapi(corpus)) if corpus else None
 
     def search(self, query: str, k: int) -> list[tuple[str, float]]:
         tokens = tokenize(query, drop_stopwords=True)
-        if self._bm25 is None or not tokens:
+        index = self._index
+        if index is None or not tokens:
             return []
-        scores = np.asarray(self._bm25.get_scores(tokens))
+        ids, bm25 = index
+        scores = np.asarray(bm25.get_scores(tokens))
         top = np.argsort(-scores)[:k]
-        return [(self._ids[i], float(scores[i])) for i in top if scores[i] > 0]
+        return [(ids[i], float(scores[i])) for i in top if scores[i] > 0]

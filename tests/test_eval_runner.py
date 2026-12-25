@@ -55,6 +55,19 @@ def test_run_with_llm_covers_everything() -> None:
     assert run.generation[0].judged == 10 and run.llm == "fake-llm"
 
 
+def test_render_lists_imperfect_answers() -> None:
+    run = _run(with_llm=True)  # English answers, judged 50% correct, also for Bangla questions
+    items = run.generation[0].items
+    items[0].answer = "first | line\nsecond"
+    items[1].judge_error, items[1].correctness = "quota", None
+    items[2].correctness, items[2].language_match = 1.0, True  # perfect: not listed
+    md = render(run, SMOKE)
+    assert "same language % (all / cross-lingual)" in md
+    table = md.split("answers below full marks (9)")[1]
+    assert "first \\| line second" in table and "judge failed" in table
+    assert f"| {items[2].id} |" not in table
+
+
 def test_render_and_findings_roundtrip(offline_run: EvalRun, tmp_path: Path) -> None:
     md = render(offline_run, SMOKE)
     assert "| BM25 |" in md and "### By question type" in md
