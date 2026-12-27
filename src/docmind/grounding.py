@@ -19,17 +19,23 @@ from pydantic import BaseModel
 
 from docmind.llm import cited_markers
 from docmind.retrieval import Reranker, ScoredChunk
-from docmind.textutils import split_sentences, tokenize
+from docmind.textutils import normalize, split_sentences, tokenize
 
 Issue = Literal["ok", "uncited", "invalid_citation", "weak_support"]
 
 _MARKER_RE = re.compile(r"\s*\[\d+\]")
 # Statements that the context lacks the answer are not factual claims; don't flag them.
+# Matched against normalized text, so the pattern is normalized too.
 _REFUSAL_RE = re.compile(
-    r"don't know|do not know|not (?:mentioned|stated|specified|provided|contain)|"
-    r"no information|do(?:es)? not have (?:any )?information|"
-    r"cannot (?:find|answer)|জানি না|জানা নেই|উল্লেখ নেই|তথ্য নেই|পাওয়া যায়নি",
+    normalize(
+        r"don't know|do not know|not (?:mentioned|stated|specified|provided|contain)|"
+        r"no information|do(?:es)? not have (?:any )?information|"
+        r"cannot (?:find|answer)|জানি না|জানা নেই|উল্লেখ নেই|তথ্য নেই|পাওয়া যায়নি"
+    ),
     re.IGNORECASE,
+)
+_CONTRAST_RE = re.compile(
+    r",?\s*(?:\b(?:but|however)\b|(?<!\S)(?:তবে|কিন্তু)(?=[\s,])),?\s*", re.IGNORECASE
 )
 
 
@@ -47,6 +53,15 @@ class GroundingReport(BaseModel):
     claims: list[Claim]
 
 
+def _assertion(sentence: str) -> str:
+    """The part of a sentence that states something. "The documents don't say, but X is Y"
+    refuses and claims at once: only "X is Y" is left. A plain refusal leaves nothing."""
+    text = normalize(sentence)
+    if not _REFUSAL_RE.search(text):
+        return sentence
+    return ", ".join(c for c in _CONTRAST_RE.split(text) if c and not _REFUSAL_RE.search(c))
+
+
 def _sigmoid(x: float) -> float:
     return 1.0 / (1.0 + math.exp(-x))
 
@@ -62,7 +77,6 @@ class GroundingChecker:
             len(tokenize(text)) >= self._min_tokens
             and not text.lstrip().startswith("#")  # markdown heading
             and not text.rstrip().endswith("?")  # asking the user something states nothing
-            and not _REFUSAL_RE.search(text)
         )
 
     def _support(self, text: str, passages: list[str]) -> float | None:
@@ -87,7 +101,7 @@ class GroundingChecker:
         return summarize(
             [
                 self._claim(s, contexts)
-                for s in split_sentences(answer)
+                for s in map(_assertion, split_sentences(answer))
                 if self._is_claim(_MARKER_RE.sub("", s))
             ]
         )

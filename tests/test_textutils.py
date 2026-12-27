@@ -44,3 +44,12 @@ def test_detect_lang() -> None:
     assert detect_lang("রবীন্দ্রনাথ ঠাকুর নোবেল পুরস্কার পান।") == "bn"
     assert detect_lang("Tagore won the Nobel Prize in 1913.") == "en"
     assert detect_lang("1234") == "en"
+
+
+def test_both_spellings_of_a_bangla_letter_give_the_same_tokens() -> None:
+    one, two = "স\u09dc\u0995 \u09a8\u09df", "স\u09a1\u09bc\u0995 \u09a8\u09af\u09bc"
+    assert one != two
+    assert tokenize(one) == tokenize(two)
+    assert (
+        tokenize(one, drop_stopwords=True) == tokenize(two, drop_stopwords=True) == [two.split()[0]]
+    )

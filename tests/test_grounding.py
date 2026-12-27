@@ -1,4 +1,6 @@
-from collections.abc import Sequence
+import unicodedata
+from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -120,3 +122,40 @@ def test_refusal_with_an_offer_is_not_flagged() -> None:
     )
     report = GroundingChecker(None).check(answer, [])
     assert report.grounded and report.claims == []
+
+
+def _other_spelling(text: str) -> str:
+    """Two-part Bangla letters (base + nukta) -> the single characters many keyboards type."""
+    for two, one in (
+        ("\u09af\u09bc", "\u09df"),
+        ("\u09a1\u09bc", "\u09dc"),
+        ("\u09a2\u09bc", "\u09dd"),
+    ):
+        text = text.replace(two, one)
+    return text
+
+
+@pytest.mark.parametrize("spell", [partial(unicodedata.normalize, "NFC"), _other_spelling])
+def test_bangla_refusal_is_recognized_in_both_spellings(spell: Callable[[str], str]) -> None:
+    """Seen live with Gemini, which used the spelling the pattern did not have."""
+    answer = spell("নথিপত্রে বাংলাদেশের সবচেয়ে বড় কোম্পানি সম্পর্কিত কোনো তথ্য পাওয়া যায়নি।")
+    assert GroundingChecker(None).check(answer, []).claims == []
+
+
+@pytest.mark.parametrize(
+    ("answer", "claim", "issue"),
+    [
+        ("নথিপত্রে কোনো তথ্য নেই, তবে রাঙ্গামাটি বাংলাদেশের বৃহত্তম জেলা [1]।", "রাঙ্গামাটি", "ok"),
+        ("I don't know the date, but the bridge is painted purple.", "the bridge is", "uncited"),
+        (
+            "The bridge is painted purple, but the cost is not mentioned.",
+            "The bridge is",
+            "uncited",
+        ),
+    ],
+)
+def test_claim_beside_a_refusal_is_still_checked(answer: str, claim: str, issue: str) -> None:
+    """Seen live: 'no information in your documents, but X is Y' was skipped as a refusal."""
+    claims = GroundingChecker(None).check(answer, _ctx("text")).claims
+    assert [c.issue for c in claims] == [issue]
+    assert claims[0].text.startswith(claim)

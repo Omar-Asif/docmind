@@ -16,10 +16,14 @@ One container serves the UI and the API. The embedding and reranking models are 
 gcloud auth login && gcloud config set project YOUR_PROJECT
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
 
+# Lets Cloud Build build the image; can take a couple of minutes to take effect
+SA="$(gcloud projects describe YOUR_PROJECT --format 'value(projectNumber)')-compute@developer.gserviceaccount.com"
+gcloud projects add-iam-policy-binding YOUR_PROJECT --member "serviceAccount:$SA" --role roles/run.builder
+
 # The LLM key goes in Secret Manager, never in the repo or a plain environment variable
 printf %s "$YOUR_LLM_KEY" | gcloud secrets create docmind-llm-key --data-file=-
 gcloud secrets add-iam-policy-binding docmind-llm-key --role roles/secretmanager.secretAccessor \
-  --member "serviceAccount:$(gcloud projects describe YOUR_PROJECT --format 'value(projectNumber)')-compute@developer.gserviceaccount.com"
+  --member "serviceAccount:$SA"
 
 gcloud run deploy docmind --source . --region us-central1 --allow-unauthenticated \
   --memory 4Gi --cpu 2 --cpu-boost --concurrency 8 --max-instances 1 --timeout 300 \

@@ -1,12 +1,19 @@
 # Progress
 
 ## Current status
-- **Phase:** 0-6 complete except the public deployment. Work is on branch `phase-5-6`, not yet merged to `main`.
-- **Next step:** review and merge [pull request #1](https://github.com/Omar-Asif/docmind/pull/1) (CI is green). Then deploy with `docs/DEPLOY.md`, run `scripts/smoke_test.py` on the public URL and add the link to the README.
+- **Phase:** 0-6 complete except the public deployment. Merged to `main` (pull request #1) and running locally on Windows with a Gemini key.
+- **Next step:** deploy with `docs/DEPLOY.md`, run `scripts/smoke_test.py` on the public URL and add the link to the README.
 - **After that:** see "Ideas after 1.0" in ROADMAP. An agent evaluation is the most valuable one.
 - **Remote:** https://github.com/Omar-Asif/docmind (`origin`, branch `main`).
 
 ## Log
+
+### 2026-12-28: First real use with Gemini, two grounding bugs
+- **Bangla letters with two encodings.** য়, ড় and ঢ় exist as one character or as base letter + nukta. They look the same but do not compare equal. Gemini wrote its "nothing found" sentence in the form the refusal pattern lacked, so a correct refusal was flagged. `textutils.normalize` (NFC) now runs in `tokenize` and the grounding check. All sample and golden texts use one form, which is why no test caught it.
+- **Search was not measurably affected:** with the 20 Bangla golden questions typed in the other form, hybrid + rerank still finds 19 of 20 first. BM25 now matches both forms anyway.
+- **"No information in your documents, but X is Y [7]" was not checked at all.** The whole sentence was skipped as a refusal. Now only the refusing clause is dropped.
+- Full evaluation rerun with cached LLM replies: every number identical, so RESULTS.md stands.
+- `docs/DEPLOY.md`: added the missing `roles/run.builder` grant.
 
 ### 2026-12-25: Phase 3 unblocked, Phases 5 and 6
 Done:
